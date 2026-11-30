@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Stats{% endblock %}
+{% block content %}
+<h2>Statistics</h2>
+<p class="muted">Every number below comes from a database query (JOIN + GROUP BY) on the live database.</p>
+<div class="cards">
+  <div class="card"><div class="card-title">Members</div><div class="card-value">{{ totals.members }}</div></div>
+  <div class="card"><div class="card-title">Trainings</div><div class="card-value">{{ totals.sessions }}</div></div>
+  <div class="card"><div class="card-title">Confirmed bookings</div><div class="card-value">{{ totals.bookings }}</div></div>
+  <div class="card"><div class="card-title">Average training fill</div><div class="card-value">{{ totals.avg_load }}%</div></div>
+</div>
+<h3>Fullest trainings (top 12)</h3>
+<div class="table-wrap"><table>
+  <tr><th>Training</th><th>Trainer</th><th>Date</th><th>Booked</th><th style="width:30%">Fill</th></tr>
+  {% for s in sessions %}
+  <tr><td>{{ s.title }}</td><td>{{ s.trainer }}</td><td class="mono">{{ s.session_date|date:"Y-m-d" }} {{ s.start_time|time:"H:i" }}</td>
+      <td class="mono">{{ s.taken }} / {{ s.capacity }}</td>
+      <td><div class="progress-track" style="margin:0 0 3px"><div class="progress-fill {{ s.fill }}" style="width:{{ s.bar }}%"></div></div>
+          <span class="muted">{{ s.pct }}%</span></td></tr>
+  {% empty %}<tr><td colspan="5" class="empty">No trainings.</td></tr>{% endfor %}
+</table></div>
+<h3>Trainers</h3>
+<div class="table-wrap"><table>
+  <tr><th>Trainer</th><th>Trainings</th><th>Bookings</th></tr>
+  {% for t in trainers %}<tr><td>{{ t.trainer }}</td><td>{{ t.sessions }}</td><td>{{ t.bookings }}</td></tr>{% endfor %}
+</table></div>
+<h3>Members with no bookings</h3>
+<div class="table-wrap"><table>
+  <tr><th>Name</th><th>Email</th><th>Membership</th></tr>
+  {% for m in idle_members %}<tr><td>{{ m.name }}</td><td>{{ m.email }}</td>
+      <td><span class="badge {% if m.membership_status != 'active' %}red{% endif %}">{{ m.membership_status }}</span></td></tr>
+  {% empty %}<tr><td colspan="3" class="empty">Every member has at least one booking.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

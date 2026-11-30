@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Sessions{% endblock %}
+{% block content %}
+{% include "_occupancy.html" %}
+<div class="wallet-bar">
+  <span>Wallet Balance: <b>${{ user.balance|floatformat:2 }}</b> &middot; My upcoming bookings: <b>{{ upcoming_count }}</b></span>
+  <form method="post" action="{% url 'topup' %}" class="inline" style="margin:0">
+    {% csrf_token %}
+    <label for="topup-amt" style="font-size:13px">Top Up ($):</label>
+    <input id="topup-amt" type="number" step="0.01" min="1" max="10000" name="amount" value="50" required style="width:90px">
+    <button type="submit">Top Up Balance</button>
+  </form>
+</div>
+<!-- Torezhan: search + upcoming filter -->
+<form method="get" action="{% url 'index' %}" class="bar">
+  <span class="inline">
+    <input name="q" placeholder="Search title or trainer" value="{{ q }}">
+    <label><input type="checkbox" name="upcoming" value="1" {% if upcoming %}checked{% endif %}> Upcoming only</label>
+    <button>Search</button>
+  </span>
+</form>
+<form method="post" action="{% url 'book' %}">
+  {% csrf_token %}
+  <h2>Sessions</h2>
+  <table>
+    <tr><th>Title</th><th>Trainer</th><th>Date &amp; Time</th><th>Price</th><th>Occupancy &amp; Places</th><th></th></tr>
+    {% for s in sessions %}
+    <tr class="{% if s.is_full %}full{% endif %} {% if s.is_past %}past{% endif %}">
+      <td>{{ s.title }}
+        {% if s.id in booked_ids %}<span class="badge">&#10003; Booked</span>{% endif %}
+        {% if s.is_past %}<span class="badge grey">past</span>{% endif %}</td>
+      <td>{{ s.trainer }}</td>
+      <td>{{ s.session_date|date:"Y-m-d" }} {{ s.start_time|time:"H:i" }}</td>
+      <td><b>${{ s.price|floatformat:2 }}</b></td>
+      <td>
+        <span class="progress-track sm"><span class="progress-fill fill-{{ s.load_level }}" style="display:block;width:{{ s.occupancy_pct }}%"></span></span>
+        <span class="badge {{ s.badge }}">{{ s.load_label }} ({{ s.occupancy_pct }}%)</span>
+        <div style="font-size:12px;margin-top:2px" class="{% if s.low_spots %}low-spots{% endif %}">
+          {{ s.left }} left ({{ s.taken }} / {{ s.capacity }})
+        </div>
+      </td>
+      <td><button name="session_id" value="{{ s.id }}">Book</button></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6">No sessions found.</td></tr>
+    {% endfor %}
+  </table>
+</form>
+<h2>My bookings</h2>
+<table>
+  <tr><th>Session</th><th>Trainer</th><th>Date</th><th>Time</th><th>Price</th><th>Booked at</th><th></th></tr>
+  {% for b in my_bookings %}
+  <tr class="{% if b.is_past %}past{% endif %}">
+    <td>{{ b.title }}</td><td>{{ b.trainer }}</td><td>{{ b.session_date|date:"Y-m-d" }}</td><td>{{ b.start_time|time:"H:i" }}</td>
+    <td>${{ b.price|floatformat:2 }}</td><td>{{ b.booked_at|date:"Y-m-d H:i:s" }}</td>
+    <td>
+      {% if b.is_past %}Past{% else %}
+      <!-- Adil: Cancel button -->
+      <form method="post" action="{% url 'cancel' %}" style="margin:0">
+        {% csrf_token %}
+        <input type="hidden" name="booking_id" value="{{ b.booking_id }}">
+        <button class="danger">Cancel &amp; Refund</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="7">You have no bookings yet.</td></tr>
+  {% endfor %}
+</table>
+<h2>My Payments &amp; Refunds</h2>
+<table>
+  <tr><th>ID</th><th>Session</th><th>Amount</th><th>Status</th><th>Paid at</th><th>Refunded at</th></tr>
+  {% for p in my_payments %}
+  <tr>
+    <td>#{{ p.payment_id }}</td>
+    <td>{{ p.title }}</td>
+    <td>${{ p.amount|floatformat:2 }}</td>
+    <td><span class="badge {% if p.status != 'paid' %}amber{% endif %}">{{ p.status }}</span></td>
+    <td>{{ p.created_at|date:"Y-m-d H:i:s" }}</td>
+    <td>{{ p.refunded_at|date:"Y-m-d H:i:s"|default:"-" }}</td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="6">No payment transactions yet.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}
