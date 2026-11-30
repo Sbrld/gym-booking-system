@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 """Admin audit log helpers (port of Iskander's audit code)."""
 from datetime import timedelta
 
@@ -23,6 +24,10 @@ AUDIT_ACTIONS = {  # action -> (human text, badge colour class)
     "system.seed": ("Demo data loaded", "grey"),
 }
 
+=======
+from .models import AuditLog
+
+>>>>>>> bd48b198742cb3ba20c14b37ba085d8350734f65
 
 def log_action(actor, action, target="", details=""):
     """Append one row to AuditLog. actor is a Member, or None for the system."""
@@ -30,6 +35,7 @@ def log_action(actor, action, target="", details=""):
         actor_id=actor.pk if actor is not None else None,
         actor_name=actor.name if actor is not None else "system",
         action=action, target=target, details=details)
+<<<<<<< HEAD
 
 
 def get_audit_log(kind="", q="", limit=100):
@@ -60,3 +66,5 @@ def get_audit_summary():
         "by_kind": [{"kind": r["kind"], "label": AUDIT_KINDS.get(r["kind"], r["kind"]), "n": r["n"]}
                     for r in by_kind],
     }
+=======
+>>>>>>> bd48b198742cb3ba20c14b37ba085d8350734f65

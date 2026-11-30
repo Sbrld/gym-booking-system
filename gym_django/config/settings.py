@@ -71,6 +71,7 @@ TEMPLATES = [
 _db_path = Path(os.environ.get("DATABASE_PATH", "gym.db"))
 if not _db_path.is_absolute():
     _db_path = BASE_DIR / _db_path
+<<<<<<< HEAD
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
@@ -86,6 +87,12 @@ LOGIN_URL = "/login"
 
 from django.contrib.messages import constants as _msg  # noqa: E402  (css classes of the Flask version)
 MESSAGE_TAGS = {_msg.SUCCESS: "ok", _msg.ERROR: "err", _msg.INFO: "notice", _msg.WARNING: "err", _msg.DEBUG: "notice"}
+=======
+DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": _db_path}}
+
+AUTH_USER_MODEL = "accounts.Member"
+LOGIN_URL = "/login"
+>>>>>>> bd48b198742cb3ba20c14b37ba085d8350734f65
 # No AUTH_PASSWORD_VALIDATORS on purpose: the team's rule is MIN_PASSWORD = 4 (demo value, see gym/constants.py).
 
 LANGUAGE_CODE = "en-us"

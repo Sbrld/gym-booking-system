@@ -11,7 +11,10 @@ from decimal import Decimal
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.db import models
 from django.db.models import Q
+<<<<<<< HEAD
 from django.utils import timezone
+=======
+>>>>>>> bd48b198742cb3ba20c14b37ba085d8350734f65
 
 
 class MembershipStatus(models.TextChoices):
@@ -75,10 +78,13 @@ class Member(AbstractBaseUser, PermissionsMixin):
         return f"{self.name} <{self.email}>"
 
     @property
+<<<<<<< HEAD
     def is_locked(self):
         return bool(self.locked_until and self.locked_until > timezone.now())
 
     @property
+=======
+>>>>>>> bd48b198742cb3ba20c14b37ba085d8350734f65
     def is_admin(self):
         return self.role == Role.ADMIN
 

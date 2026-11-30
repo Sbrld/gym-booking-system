@@ -41,6 +41,13 @@ class TrainingSession(models.Model):
         """Timezone-aware start of the training (used for the 'is it in the future?' rule)."""
         return timezone.make_aware(datetime.combine(self.session_date, self.start_time))
 
+<<<<<<< HEAD
+=======
+    @property
+    def is_past(self):
+        return self.starts_at <= timezone.now()
+
+>>>>>>> bd48b198742cb3ba20c14b37ba085d8350734f65
 
 class BookingStatus(models.TextChoices):
     CONFIRMED = "confirmed", "confirmed"
