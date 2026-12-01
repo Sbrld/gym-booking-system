@@ -71,10 +71,21 @@ TEMPLATES = [
 _db_path = Path(os.environ.get("DATABASE_PATH", "gym.db"))
 if not _db_path.is_absolute():
     _db_path = BASE_DIR / _db_path
-DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": _db_path}}
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": _db_path,
+        # every transaction.atomic() starts with BEGIN IMMEDIATE (same as the Flask code):
+        # two people booking the last place at the same time cannot both succeed
+        "OPTIONS": {"transaction_mode": "IMMEDIATE", "timeout": 20},
+    }
+}
 
 AUTH_USER_MODEL = "accounts.Member"
 LOGIN_URL = "/login"
+
+from django.contrib.messages import constants as _msg  # noqa: E402  (css classes of the Flask version)
+MESSAGE_TAGS = {_msg.SUCCESS: "ok", _msg.ERROR: "err", _msg.INFO: "notice", _msg.WARNING: "err", _msg.DEBUG: "notice"}
 # No AUTH_PASSWORD_VALIDATORS on purpose: the team's rule is MIN_PASSWORD = 4 (demo value, see gym/constants.py).
 
 LANGUAGE_CODE = "en-us"
