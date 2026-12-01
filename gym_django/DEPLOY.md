@@ -23,6 +23,12 @@ Runtime **Python 3**, same Build and Start commands as above, and the environmen
 - **One worker:** keep `--workers 1 --threads 4` with SQLite to avoid write-lock contention.
 - **Password reset links:** no SMTP is configured, so `/forgot-password` shows the reset URL on the page (demo mode).
   Configure Django's email backend before real production use.
+<<<<<<< HEAD
+- **Migrations:** `accounts/migrations/` and `gym/migrations/` must be committed (the start command runs `migrate`).
+  `python manage.py test` includes a check that fails if a model changed without a migration.
+- **Tests page:** `/tests` (admin only) runs `manage.py test` in a separate process on a temporary database.
+=======
+>>>>>>> bd48b198742cb3ba20c14b37ba085d8350734f65
 - **Django admin:** available at `/django-admin/` (create a superuser with `python manage.py createsuperuser`).
   The team's own admin dashboard stays at `/admin`.
 
