@@ -1,5 +1,10 @@
 # Gym Booking System (Django)
 
+**Live demo:** https://gym-booking-system-rzzh.onrender.com/
+(Render Free tier: the first open after inactivity takes about a minute; data resets on restart.)
+
+Demo logins (password `1234`): `aldair@kbtu.kz` (admin), `adil@kbtu.kz` (member).
+
 Gym class scheduling with payments, refunds, roles, an append-only audit log and occupancy charts.
 Django 5.2 + SQLite. Details: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md). Deployment: [DEPLOY.md](DEPLOY.md).
 
