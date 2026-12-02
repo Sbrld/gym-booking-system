@@ -15,7 +15,7 @@ from django.views.decorators.http import require_POST
 from accounts.models import Member
 from . import services as svc
 from .audit import AUDIT_KINDS, get_audit_log, get_audit_summary, log_action
-from .constants import DEFAULT_SESSION_PRICE, MIN_PASSWORD, RESET_TOKEN_MINUTES
+from .constants import CANCEL_DEADLINE_HOURS, DEFAULT_SESSION_PRICE, MIN_PASSWORD, RESET_TOKEN_MINUTES
 
 
 def flash(request, ok, msg):
@@ -116,6 +116,7 @@ def index(request):
         "booked_ids": {b["session_id"] for b in my_bookings},
         "upcoming_count": sum(1 for b in my_bookings if not b["is_past"]),
         "club_load": svc.get_club_load(),
+        "cancel_hours": CANCEL_DEADLINE_HOURS,
     })
 
 
