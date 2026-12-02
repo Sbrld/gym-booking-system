@@ -11,7 +11,7 @@ Django 5.2 + SQLite. Details: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md). Deployme
 # Gym Booking System ADAI
 
 - **Lecture time:** Thursday, 08:00-11:00
-- **Group number and name:** 5 - TODO: group name
+- **Group number and name:** 5 - ADAI
 - **Team number:** 5
 - **Project name:** Gym Booking System ADAI
 
@@ -23,7 +23,7 @@ Django 5.2 + SQLite. Details: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md). Deployme
 | 24B031982  | Sbrld           | Testing: 20 test functions (page `/tests`, group 1) |
 | 24B031759  | adilesentay1306 | Booking cancellation, rejection messages, base application, UI texts and style |
 | 24B032157  | zhanibek11      | Registration, login, roles; admin: create, change, delete trainings |
-| TODO       | TODO            | Search, "My bookings", badges, upcoming filter, 10 user-case tests |
+| 24B031869  | TorezhanMailybay| Search, "My bookings", badges, upcoming filter, 10 user-case tests |
 
 ## What the system does
 
