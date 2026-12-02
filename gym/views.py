@@ -117,6 +117,7 @@ def index(request):
         "upcoming_count": sum(1 for b in my_bookings if not b["is_past"]),
         "club_load": svc.get_club_load(),
         "cancel_hours": CANCEL_DEADLINE_HOURS,
+        "calendar": svc.get_week_calendar(user.pk, to_int(request.GET.get("week")) or 0, upcoming),
     })
 
 

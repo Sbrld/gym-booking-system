@@ -66,3 +66,23 @@ class BookingRulesTests(GymTestCase):
         sess = self.make_session(30)
         self.assertTrue(svc.book_session(self.adil.pk, sess.pk)[0])
         self.assertTrue(svc.book_session(self.zhanibek.pk, sess.pk)[0])
+
+
+class WeekCalendarTests(GymTestCase):
+    def test_calendar_page_renders_and_marks_booked_session(self):
+        self.login()
+        self.book(self.open_session.pk)
+        week = (self.open_session.session_date - timezone.localdate()).days // 7 + 1
+        page = self.text(self.client.get(f"/?week={week}"))
+        self.assertIn("Weekly calendar", page)
+        self.assertIn("Testing Session", page)
+        self.assertIn("Booked", page)
+
+    def test_calendar_week_offset_is_clamped(self):
+        cal = svc.get_week_calendar(self.adil.pk, 99999)
+        self.assertEqual(cal["offset"], 52)
+        self.assertEqual(len(cal["days"]), 7)
+
+    def test_calendar_starts_on_monday(self):
+        cal = svc.get_week_calendar(self.adil.pk, 0)
+        self.assertEqual(cal["monday"].weekday(), 0)

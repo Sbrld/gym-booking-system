@@ -1,0 +1,42 @@
+<section class="cal">
+  <div class="cal-head">
+    <h2 style="margin:0">Weekly calendar</h2>
+    <span class="cal-nav">
+      <a class="btn-link" href="?week={{ calendar.prev }}">&larr; Prev</a>
+      <span class="cal-range">{{ calendar.monday|date:"j M" }} &ndash; {{ calendar.sunday|date:"j M Y" }}</span>
+      <a class="btn-link" href="?week={{ calendar.next }}">Next &rarr;</a>
+      {% if calendar.offset != 0 %}<a class="btn-link" href="?week=0">Today</a>{% endif %}
+    </span>
+  </div>
+  <div class="cal-legend muted">
+    <span class="dot dot-free"></span>Free
+    <span class="dot dot-mine"></span>Booked by you
+    <span class="dot dot-full"></span>Full
+    <span class="dot dot-past"></span>Past
+  </div>
+  <div class="cal-grid">
+    {% for day in calendar.days %}
+    <div class="cal-day {% if day.is_today %}today{% endif %}">
+      <div class="cal-day-name">{{ day.date|date:"D" }} <span>{{ day.date|date:"j M" }}</span></div>
+      {% for s in day.sessions %}
+      <div class="cal-slot {% if s.mine %}mine{% elif s.is_past %}past{% elif s.is_full %}full{% endif %}">
+        <div class="cal-time">{{ s.start_time|time:"H:i" }}</div>
+        <div class="cal-title">{{ s.title }}</div>
+        <div class="muted">{{ s.trainer }}</div>
+        <div class="cal-meta">{{ s.left }} left &middot; ${{ s.price|floatformat:2 }}</div>
+        {% if s.mine %}<span class="badge">&#10003; Booked</span>
+        {% elif s.can_book %}
+        <form method="post" action="{% url 'book' %}" style="margin:0">
+          {% csrf_token %}
+          <button class="sm" name="session_id" value="{{ s.id }}">Book</button>
+        </form>
+        {% elif s.is_full and not s.is_past %}<span class="badge red">Full</span>
+        {% endif %}
+      </div>
+      {% empty %}
+      <div class="cal-empty">No sessions</div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+</section>

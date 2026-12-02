@@ -455,6 +455,26 @@ def search_sessions(query="", only_upcoming=False):
     return result
 
 
+def get_week_calendar(member_id, week_offset=0, only_upcoming=False):
+    """Seven day columns (Monday-Sunday) with the trainings of one week, for the calendar view.
+    Every training knows if the member booked it (s.mine) and if it can be booked right now."""
+    week_offset = max(-52, min(52, week_offset))
+    today = timezone.localdate()
+    monday = today - timedelta(days=today.weekday()) + timedelta(weeks=week_offset)
+    sunday = monday + timedelta(days=6)
+    booked = set(Booking.objects.filter(member_id=member_id, status=BookingStatus.CONFIRMED)
+                 .values_list("session_id", flat=True))
+    days = [{"date": monday + timedelta(days=i), "is_today": monday + timedelta(days=i) == today,
+             "sessions": []} for i in range(7)]
+    for s in search_sessions("", only_upcoming):
+        if monday <= s.session_date <= sunday:
+            s.mine = s.pk in booked
+            s.can_book = not s.is_past and not s.is_full and not s.mine
+            days[(s.session_date - monday).days]["sessions"].append(s)
+    return {"days": days, "monday": monday, "sunday": sunday, "offset": week_offset,
+            "prev": week_offset - 1, "next": week_offset + 1}
+
+
 def get_gym_occupancy():
     upcoming = search_sessions("", only_upcoming=True)
     total_booked = sum(s.taken for s in upcoming)
