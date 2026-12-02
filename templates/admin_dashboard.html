@@ -79,13 +79,23 @@
     <td>${{ m.balance|floatformat:2 }}</td>
     <td><span class="badge {% if m.membership_status != 'active' %}red{% endif %}">{{ m.membership_status }}</span></td>
     <td><span class="badge {% if m.role == 'admin' %}blue{% else %}grey{% endif %}">{{ m.role }}</span></td>
-    <td>{% if m.is_locked %}<span class="badge red">Locked</span>{% else %}<span class="badge grey">OK</span>{% endif %}</td>
+    <td>{% if m.is_locked %}<span class="badge red">Locked</span>
+        <div class="muted" style="font-size:12px">until {{ m.locked_until|date:"H:i" }}</div>
+      {% else %}<span class="badge grey">OK</span>{% endif %}
+      {% if m.failed_attempts %}<div class="muted" style="font-size:12px">{{ m.failed_attempts }} failed login(s)</div>{% endif %}</td>
     <td style="white-space:nowrap">
       <form method="post" action="{% url 'admin_member_toggle_status' %}" style="display:inline">
         {% csrf_token %}
         <input type="hidden" name="member_id" value="{{ m.id }}">
         <button class="secondary">{% if m.membership_status == 'active' %}Expire{% else %}Activate{% endif %}</button>
       </form>
+      {% if m.is_locked or m.failed_attempts %}
+      <form method="post" action="{% url 'admin_member_unlock' %}" style="display:inline">
+        {% csrf_token %}
+        <input type="hidden" name="member_id" value="{{ m.id }}">
+        <button class="secondary">Unlock</button>
+      </form>
+      {% endif %}
       <form method="post" action="{% url 'admin_member_toggle_role' %}" style="display:inline">
         {% csrf_token %}
         <input type="hidden" name="member_id" value="{{ m.id }}">

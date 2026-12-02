@@ -204,6 +204,14 @@ def admin_member_toggle_role(request):
     return redirect("admin_dashboard")
 
 
+@require_POST
+@admin_required
+def admin_member_unlock(request):
+    ok, msg = svc.admin_unlock_member(request.user, to_int(request.POST.get("member_id")))
+    flash(request, ok, msg)
+    return redirect("admin_dashboard")
+
+
 @admin_required
 def stats_view(request):
     return render(request, "stats.html", svc.get_stats())

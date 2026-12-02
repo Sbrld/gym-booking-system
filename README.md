@@ -22,7 +22,7 @@ Django 5.2 + SQLite. Details: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md). Deployme
 | 24B031706 | Bektemissov | Database and admin tools: schema rules (CHECK, foreign keys, CASCADE), seed data, schema check, admin audit log, statistics page, club occupancy chart, 22 tests |
 | 24B031982 | Sbrld | Testing: 20 test functions (page `/tests`, group 1) |
 | TODO | TODO | Booking cancellation, rejection messages, base application, UI texts and style |
-| TODO | TODO | Registration, login, roles; admin: create, change, delete trainings |
+| 24B032157 | zhanibek11 | Registration, login, roles; admin: create, change, delete trainings |
 | TODO | TODO | Search, "My bookings", badges, upcoming filter, 10 user-case tests |
 
 ## What the system does

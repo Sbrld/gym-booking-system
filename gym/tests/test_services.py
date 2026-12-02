@@ -127,7 +127,7 @@ class PaymentAndRoleTests(GymTestCase):
         from accounts.models import PasswordReset
         PasswordReset.objects.filter(token=token).update(expires_at=timezone.now() - timedelta(minutes=1))
         self.assertIn("expired", svc.validate_reset_token(token)[1])
-        self.assertFalse(svc.reset_password_with_token(token, "newpass")[0])
+        self.assertFalse(svc.reset_password_with_token(token, "newpass1")[0])
 
 
 class AuditLogTests(GymTestCase):
@@ -326,3 +326,23 @@ class TestsPageAndSetupTests(GymTestCase):
     def test_migrations_are_committed(self):
         """Fails if a model was changed but `makemigrations` was not run (Render would crash)."""
         call_command("makemigrations", "--check", "--dry-run", verbosity=0)
+
+
+class PasswordRuleTests(GymTestCase):
+    def test_check_password_strength(self):
+        self.assertIsNone(svc.check_password_strength("abcd1234"))
+        self.assertIn("at least 8", svc.check_password_strength("abc12"))
+        self.assertIn("letter", svc.check_password_strength("12345678"))
+        self.assertIn("digit", svc.check_password_strength("abcdefgh"))
+        self.assertIn("at least 8", svc.check_password_strength(None))
+
+    def test_unlock_member_clears_counter_and_lock(self):
+        for _ in range(5):
+            svc.authenticate_with_status("adil@kbtu.kz", "bad")
+        self.adil.refresh_from_db()
+        self.assertTrue(self.adil.is_locked)
+        self.assertTrue(svc.unlock_member(self.adil.pk)[0])
+        self.adil.refresh_from_db()
+        self.assertFalse(self.adil.is_locked)
+        self.assertEqual(self.adil.failed_attempts, 0)
+        self.assertEqual(svc.unlock_member(99999)[1], "Member not found.")
