@@ -19,7 +19,7 @@ Django 5.2 + SQLite. Details: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md). Deployme
 
 | Student ID | GitHub username | My contribution |
 |---|---|---|
-| TODO | TODO | Database and admin tools: schema rules (CHECK, foreign keys, CASCADE), seed data, schema check, admin audit log, statistics page, club occupancy chart, 22 tests |
+| 24B031706 | Bektemissov | Database and admin tools: schema rules (CHECK, foreign keys, CASCADE), seed data, schema check, admin audit log, statistics page, club occupancy chart, 22 tests |
 | TODO | TODO | Testing: 20 test functions (page `/tests`, group 1) |
 | TODO | TODO | Booking cancellation, rejection messages, base application, UI texts and style |
 | TODO | TODO | Registration, login, roles; admin: create, change, delete trainings |
