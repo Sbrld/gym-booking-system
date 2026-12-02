@@ -1,0 +1,68 @@
+"""Tests for the extra booking rules: cancellation deadline and time conflicts."""
+from datetime import timedelta
+
+from django.utils import timezone
+
+from gym import services as svc
+from gym.constants import CANCEL_DEADLINE_HOURS
+from gym.models import Booking, TrainingSession
+
+from .base import GymTestCase
+
+
+class BookingRulesTests(GymTestCase):
+    def make_session(self, hours_from_now, title="Rule Session"):
+        start = timezone.localtime(timezone.now() + timedelta(hours=hours_from_now))
+        return TrainingSession.objects.create(
+            title=title, trainer="Trainer", session_date=start.date(),
+            start_time=start.time().replace(second=0, microsecond=0), capacity=5)
+
+    def test_member_cannot_cancel_inside_deadline(self):
+        sess = self.make_session(CANCEL_DEADLINE_HOURS - 1)
+        ok, _ = svc.book_session(self.adil.pk, sess.pk)
+        self.assertTrue(ok)
+        booking = self.booking_of(self.adil, sess)
+        balance = self.balance_of(self.adil)
+        ok, msg = svc.cancel_booking(self.adil.pk, booking.pk)
+        self.assertFalse(ok)
+        self.assertIn("Too late to cancel", msg)
+        self.assertEqual(self.count_bookings(self.adil, sess), 1)
+        self.assertEqual(self.balance_of(self.adil), balance)  # no refund
+
+    def test_member_can_cancel_before_deadline(self):
+        sess = self.make_session(CANCEL_DEADLINE_HOURS + 3)
+        svc.book_session(self.adil.pk, sess.pk)
+        ok, msg = svc.cancel_booking(self.adil.pk, self.booking_of(self.adil, sess).pk)
+        self.assertTrue(ok, msg)
+        self.assertEqual(self.count_bookings(self.adil, sess), 0)
+
+    def test_admin_can_cancel_inside_deadline(self):
+        sess = self.make_session(CANCEL_DEADLINE_HOURS - 1)
+        svc.book_session(self.adil.pk, sess.pk)
+        ok, msg = svc.cancel_booking(self.aldair.pk, self.booking_of(self.adil, sess).pk, is_admin=True)
+        self.assertTrue(ok, msg)
+
+    def test_my_bookings_shows_cancel_flag_and_deadline(self):
+        early, late = self.make_session(CANCEL_DEADLINE_HOURS + 5, "Early"), self.make_session(CANCEL_DEADLINE_HOURS - 1, "Late")
+        svc.book_session(self.adil.pk, early.pk)
+        svc.book_session(self.adil.pk, late.pk)
+        rows = {r["title"]: r for r in svc.get_member_bookings(self.adil.pk)}
+        self.assertTrue(rows["Early"]["can_cancel"])
+        self.assertFalse(rows["Late"]["can_cancel"])
+        self.assertIn("cancel_deadline", rows["Early"])
+
+    def test_cannot_book_two_sessions_at_the_same_time(self):
+        first = self.make_session(30, "First")
+        second = TrainingSession.objects.create(
+            title="Second", trainer="Other", session_date=first.session_date,
+            start_time=first.start_time, capacity=5)
+        self.assertTrue(svc.book_session(self.adil.pk, first.pk)[0])
+        ok, msg = svc.book_session(self.adil.pk, second.pk)
+        self.assertFalse(ok)
+        self.assertIn("Time conflict", msg)
+        self.assertEqual(Booking.objects.filter(member=self.adil, session=second).count(), 0)
+
+    def test_other_member_can_book_the_same_time(self):
+        sess = self.make_session(30)
+        self.assertTrue(svc.book_session(self.adil.pk, sess.pk)[0])
+        self.assertTrue(svc.book_session(self.zhanibek.pk, sess.pk)[0])

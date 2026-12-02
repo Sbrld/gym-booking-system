@@ -18,7 +18,7 @@ from django.utils import timezone
 from accounts.models import Member, MembershipStatus, PasswordReset, Role
 from .audit import log_action
 from .constants import (
-    DEFAULT_MEMBER_BALANCE, DEFAULT_SESSION_PRICE, LOCKOUT_MINUTES, MAX_LOGIN_ATTEMPTS,
+    CANCEL_DEADLINE_HOURS, DEFAULT_MEMBER_BALANCE, DEFAULT_SESSION_PRICE, LOCKOUT_MINUTES, MAX_LOGIN_ATTEMPTS,
     MIN_PASSWORD, RESET_TOKEN_MINUTES,
 )
 from .models import Booking, BookingStatus, Payment, PaymentStatus, TrainingSession
@@ -338,6 +338,16 @@ def get_payment_overview():
 # =====================================================================
 # BOOKING AND CANCELLATION (atomic payment / refund)
 # =====================================================================
+def cancel_deadline(sess):
+    """Last moment when a member may still cancel (CANCEL_DEADLINE_HOURS before the start, local time)."""
+    return timezone.localtime(sess.starts_at - timedelta(hours=CANCEL_DEADLINE_HOURS))
+
+
+def can_cancel_until(sess):
+    """True while the cancellation window is still open."""
+    return timezone.now() <= sess.starts_at - timedelta(hours=CANCEL_DEADLINE_HOURS)
+
+
 def book_session(member_id, session_id):
     """The booking flow: membership -> future -> not booked twice -> free place -> balance.
     Balance, booking and payment are written together or not at all. Returns (ok, message)."""
@@ -353,6 +363,13 @@ def book_session(member_id, session_id):
                 return False, "This session has already started or finished."
             if Booking.objects.filter(member=member, session=sess, status=BookingStatus.CONFIRMED).exists():
                 return False, "You are already registered for this session."
+            clash = (Booking.objects.select_related("session")
+                     .filter(member=member, status=BookingStatus.CONFIRMED,
+                             session__session_date=sess.session_date, session__start_time=sess.start_time)
+                     .first())
+            if clash is not None:
+                return False, (f"Time conflict: you already booked {clash.session.title} "
+                               f"on {sess.session_date} at {sess.start_time:%H:%M}.")
             taken = Booking.objects.filter(session=sess, status=BookingStatus.CONFIRMED).count()
             if taken >= sess.capacity:
                 return False, "Sorry, this session is full."
@@ -384,6 +401,9 @@ def cancel_booking(member_id, booking_id, is_admin=False):
         sess, owner_id = b.session, b.member_id
         if sess.starts_at <= timezone.now():
             return False, "You cannot cancel a session that has already started or finished."
+        if not is_admin and not can_cancel_until(sess):
+            return False, (f"Too late to cancel: cancellation closes {CANCEL_DEADLINE_HOURS} hours before "
+                           f"the start ({cancel_deadline(sess):%H:%M}). Admins can still cancel for you.")
         b.delete()
         payment = (Payment.objects.select_for_update()
                    .filter(member_id=owner_id, session_id=sess.pk, status=PaymentStatus.PAID)
@@ -466,6 +486,8 @@ def get_member_bookings(member_id):
         "title": b.session.title, "trainer": b.session.trainer,
         "session_date": b.session.session_date, "start_time": b.session.start_time,
         "price": b.session.price, "is_past": b.session.starts_at <= now,
+        "can_cancel": can_cancel_until(b.session),
+        "cancel_deadline": cancel_deadline(b.session),
     } for b in rows]
 
 
