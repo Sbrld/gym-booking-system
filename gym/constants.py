@@ -1,7 +1,7 @@
 """Business constants (same values as in the Flask app.py)."""
 from decimal import Decimal
 
-MIN_PASSWORD = 4  # demo value; use 8+ in a real system
+MIN_PASSWORD = 8  # password rules: 8+ characters, at least one letter and one digit
 MAX_LOGIN_ATTEMPTS = 5
 LOCKOUT_MINUTES = 15
 RESET_TOKEN_MINUTES = 30

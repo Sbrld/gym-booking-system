@@ -17,6 +17,7 @@ AUDIT_ACTIONS = {  # action -> (human text, badge colour class)
     "session.delete": ("Deleted training", "red"),
     "member.status": ("Changed membership", "amber"),
     "member.role": ("Changed role", "amber"),
+    "member.unlock": ("Unlocked account", "blue"),
     "booking.cancel": ("Cancelled a booking", "red"),
     "auth.admin_login": ("Admin sign-in", "grey"),
     "security.lockout": ("Account locked", "red"),

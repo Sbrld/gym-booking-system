@@ -18,6 +18,7 @@ urlpatterns = [
     path("admin/session/delete", views.admin_session_delete, name="admin_session_delete"),
     path("admin/member/toggle-status", views.admin_member_toggle_status, name="admin_member_toggle_status"),
     path("admin/member/toggle-role", views.admin_member_toggle_role, name="admin_member_toggle_role"),
+    path("admin/member/unlock", views.admin_member_unlock, name="admin_member_unlock"),
     path("admin/audit", views.audit_log_view, name="audit_log"),
     path("stats", views.stats_view, name="stats"),
     path("tests", views.tests_view, name="tests"),

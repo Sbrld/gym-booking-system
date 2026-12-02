@@ -42,6 +42,19 @@ def _parse_decimal(value):
 # =====================================================================
 # AUTHENTICATION, REGISTRATION, PASSWORD RESET
 # =====================================================================
+def check_password_strength(password):
+    """Password rules: at least MIN_PASSWORD characters, one letter and one digit.
+    Returns None if the password is fine, otherwise the error message."""
+    password = password or ""
+    if len(password) < MIN_PASSWORD:
+        return f"Password must be at least {MIN_PASSWORD} characters."
+    if not re.search(r"[A-Za-z]", password):
+        return "Password must contain at least one letter."
+    if not re.search(r"\d", password):
+        return "Password must contain at least one digit."
+    return None
+
+
 def authenticate_with_status(email, password):
     """5-attempt / 15-minute lockout. Returns (member | None, error_message | None)."""
     norm_email = (email or "").strip().lower()
@@ -84,8 +97,9 @@ def register_member(name, email, password):
         return False, "Name is required."
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
         return False, "Please enter a valid email address."
-    if len(password or "") < MIN_PASSWORD:
-        return False, f"Password must be at least {MIN_PASSWORD} characters."
+    weak = check_password_strength(password)
+    if weak:
+        return False, weak
     if Member.objects.filter(email=email).exists():
         return False, "An account with this email already exists."
     try:
@@ -130,8 +144,9 @@ def reset_password_with_token(token, new_password):
     row, err = validate_reset_token(token)
     if err:
         return False, err
-    if len(new_password or "") < MIN_PASSWORD:
-        return False, f"Password must be at least {MIN_PASSWORD} characters."
+    weak = check_password_strength(new_password)
+    if weak:
+        return False, weak
     with transaction.atomic():
         # re-check inside the write transaction: a token must not be used twice
         cur = PasswordReset.objects.select_for_update().filter(token=token).first()
@@ -242,6 +257,20 @@ def toggle_member_role(actor_member_id, target_member_id):
             m.role = Role.ADMIN
         m.save(update_fields=["role"])
     return True, f"Updated {m.name}'s role to {m.role}."
+
+
+def unlock_member(target_member_id):
+    """Admin unlocks an account: clears the lockout and the failed-attempts counter."""
+    with transaction.atomic():
+        m = Member.objects.select_for_update().filter(pk=target_member_id).first()
+        if m is None:
+            return False, "Member not found."
+        if not m.is_locked and m.failed_attempts == 0:
+            return False, f"{m.name}'s account is not locked."
+        m.failed_attempts = 0
+        m.locked_until = None
+        m.save(update_fields=["failed_attempts", "locked_until"])
+    return True, f"Account unlocked: {m.name}."
 
 
 # =====================================================================
@@ -500,6 +529,14 @@ def admin_toggle_role(actor, member_id):
     ok, msg = toggle_member_role(actor.pk, member_id)
     if ok:
         log_action(actor, "member.role", f"{m.name} (#{member_id})", msg)
+    return ok, msg
+
+
+def admin_unlock_member(actor, member_id):
+    m = Member.objects.filter(pk=member_id).first()
+    ok, msg = unlock_member(member_id)
+    if ok:
+        log_action(actor, "member.unlock", f"{m.name} (#{member_id})", msg)
     return ok, msg
 
 

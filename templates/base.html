@@ -35,5 +35,13 @@
   <div class="{{ message.tags }}">{{ message }}</div>
 {% endfor %}
 {% block content %}{% endblock %}
+<script>
+// "Show password" checkbox: switches the linked field between type=password and type=text
+document.querySelectorAll("[data-show-password]").forEach(function (box) {
+  box.addEventListener("change", function () {
+    document.getElementById(box.dataset.showPassword).type = box.checked ? "text" : "password";
+  });
+});
+</script>
 </body>
 </html>

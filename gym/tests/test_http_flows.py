@@ -123,24 +123,26 @@ class GymBookingTests(GymTestCase):
 
     # ---------------- 16-18: registration ----------------
     def test_16_registration_creates_active_member_who_can_log_in(self):
-        response = self.register("New User", "new.user@kbtu.kz", "secret1")
+        response = self.register("New User", "new.user@kbtu.kz", "secret12")
         self.assertIn("Account created", self.text(response))
         m = Member.objects.get(email="new.user@kbtu.kz")
         self.assertEqual((m.membership_status, m.role), ("active", "member"))
-        self.login("new.user@kbtu.kz", "secret1")
+        self.login("new.user@kbtu.kz", "secret12")
         self.assertTrue(self.is_logged_in())
         self.assertEqual(int(self.client.session["_auth_user_id"]), m.pk)
 
     def test_17_registration_with_existing_email_rejected(self):
-        response = self.register("Fake Adil", "ADIL@KBTU.KZ", "secret1")  # same address, upper case
+        response = self.register("Fake Adil", "ADIL@KBTU.KZ", "secret12")  # same address, upper case
         self.assertIn("already exists", self.text(response))
         self.assertEqual(Member.objects.filter(email="adil@kbtu.kz").count(), 1)
 
     def test_18_registration_with_invalid_data_rejected(self):
         cases = [
-            ("Bad Email", "not-an-email", "secret1", "valid email"),
-            ("Short Pw", "short.pw@kbtu.kz", "123", "at least 4 characters"),
-            ("", "no.name@kbtu.kz", "secret1", "Name is required"),
+            ("Bad Email", "not-an-email", "secret12", "valid email"),
+            ("Short Pw", "short.pw@kbtu.kz", "abc123", "at least 8 characters"),
+            ("No Digit", "no.digit@kbtu.kz", "onlyletters", "at least one digit"),
+            ("No Letter", "no.letter@kbtu.kz", "12345678", "at least one letter"),
+            ("", "no.name@kbtu.kz", "secret12", "Name is required"),
         ]
         for name, email, password, expected in cases:
             with self.subTest(name=name or "<empty>", email=email):
@@ -235,10 +237,10 @@ class GymBookingTests(GymTestCase):
         match = re.search(r"/reset-password/([A-Za-z0-9_-]+)", self.text(resp))
         self.assertIsNotNone(match, "Reset link was not displayed on forgot-password page")
         token = match.group(1)
-        reset_resp = self.client.post(f"/reset-password/{token}", {"password": "newsecret"}, follow=True)
+        reset_resp = self.client.post(f"/reset-password/{token}", {"password": "newsecret1"}, follow=True)
         self.assertIn("Password updated successfully", self.text(reset_resp))
         self.assertIn("Wrong email or password", self.text(self.login(password="1234")))
-        self.assertEqual(self.login(password="newsecret").status_code, 302)
+        self.assertEqual(self.login(password="newsecret1").status_code, 302)
         reuse_resp = self.client.get(f"/reset-password/{token}")
         self.assertIn("already been used", self.text(reuse_resp))
 
@@ -270,3 +272,51 @@ class GymBookingTests(GymTestCase):
         self.assertIn("Access denied", self.text(r2))
         self.adil.refresh_from_db()
         self.assertEqual(self.adil.role, "member")
+
+
+class AdminUnlockHttpTests(GymTestCase):
+    """Admin unlocks a locked member; password complexity on registration and reset."""
+
+    def lock_adil(self):
+        for _ in range(5):
+            self.client.post("/login", {"email": "adil@kbtu.kz", "password": "bad"})
+        self.client.logout()
+        self.adil.refresh_from_db()
+        self.assertTrue(self.adil.is_locked)
+
+    def test_32_admin_can_unlock_locked_member(self):
+        self.lock_adil()
+        self.assertIn("locked", self.text(self.login(password="1234")).lower())
+        self.login("aldair@kbtu.kz")
+        resp = self.client.post("/admin/member/unlock", {"member_id": str(self.adil.pk)}, follow=True)
+        self.assertIn("Account unlocked", self.text(resp))
+        self.client.logout()
+        self.assertEqual(self.login(password="1234").status_code, 302)  # can log in again
+        self.assertTrue(self.is_logged_in())
+
+    def test_33_member_cannot_unlock(self):
+        self.lock_adil()
+        self.login("iskander@kbtu.kz")
+        resp = self.client.post("/admin/member/unlock", {"member_id": str(self.adil.pk)}, follow=True)
+        self.assertIn("Access denied", self.text(resp))
+        self.adil.refresh_from_db()
+        self.assertTrue(self.adil.is_locked)
+
+    def test_34_unlock_is_written_to_audit_log(self):
+        from gym.models import AuditLog
+        self.lock_adil()
+        self.login("aldair@kbtu.kz")
+        self.client.post("/admin/member/unlock", {"member_id": str(self.adil.pk)})
+        self.assertTrue(AuditLog.objects.filter(action="member.unlock", actor_id=self.aldair.pk).exists())
+
+    def test_35_unlock_of_unlocked_member_is_refused(self):
+        self.login("aldair@kbtu.kz")
+        resp = self.client.post("/admin/member/unlock", {"member_id": str(self.adil.pk)}, follow=True)
+        self.assertIn("is not locked", self.text(resp))
+
+    def test_36_reset_password_must_be_strong(self):
+        resp = self.client.post("/forgot-password", {"email": "adil@kbtu.kz"}, follow=True)
+        token = re.search(r"/reset-password/([A-Za-z0-9_-]+)", self.text(resp)).group(1)
+        weak = self.client.post(f"/reset-password/{token}", {"password": "onlyletters"}, follow=True)
+        self.assertIn("at least one digit", self.text(weak))
+        self.assertEqual(self.login(password="1234").status_code, 302)  # old password still works

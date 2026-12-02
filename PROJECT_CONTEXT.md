@@ -27,7 +27,7 @@ legacy_flask/      the original app.py and test_app.py (reference only)
 ## URLs (same paths as the Flask version)
 `/` sessions + wallet + my bookings/payments, `/login`, `/register`, `/forgot-password`,
 `/reset-password/<token>`, `/logout`, `POST /topup /book /cancel`,
-admin only: `/admin`, `POST /admin/session/{create,update,delete}`, `POST /admin/member/{toggle-status,toggle-role}`,
+admin only: `/admin`, `POST /admin/session/{create,update,delete}`, `POST /admin/member/{toggle-status,toggle-role,unlock}`,
 `/stats`, `/admin/audit`, `/tests`. Django's own admin site: `/django-admin/`.
 
 ## Business rules (gym/services.py)
@@ -38,7 +38,9 @@ admin only: `/admin`, `POST /admin/session/{create,update,delete}`, `POST /admin
   Past trainings cannot be cancelled.
 - Login: 5 wrong passwords -> locked for 15 minutes (the correct password is refused too while locked).
 - Password reset: single-use token, 30 minutes; no SMTP, so the link is shown on the page (demo).
-- Min password length 4 (demo value). Registration: e-mail is stored lowercase.
+- Password rules (registration and reset): at least 8 characters, one letter and one digit (`check_password_strength`).
+  Demo accounts keep the password `1234` (created by the seed, not by registration). Registration: e-mail is stored lowercase.
+- Admin can unlock a locked account (or reset its failed-attempts counter) on `/admin`; the action is written to the audit log (`member.unlock`).
 - Roles: `member`, `admin`. The last admin cannot be demoted. Role is read from the database on every request.
 - Admin capacity cannot be lower than the confirmed bookings of that training.
 

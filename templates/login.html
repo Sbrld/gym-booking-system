@@ -5,7 +5,8 @@
 <form method="post" action="{% url 'login' %}">
   {% csrf_token %}
   <p><label>Email:<br><input type="email" name="email" required></label></p>
-  <p><label>Password:<br><input type="password" name="password" required></label></p>
+  <p><label>Password:<br><input type="password" name="password" id="pw" required></label>
+     <label class="muted"><input type="checkbox" data-show-password="pw"> Show password</label></p>
   <button>Login</button>
 </form>
 <p><a href="{% url 'forgot_password' %}">Forgot password?</a> &middot;

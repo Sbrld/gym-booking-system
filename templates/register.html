@@ -6,7 +6,9 @@
   {% csrf_token %}
   <p><label>Name:<br><input name="name" value="{{ name }}" required></label></p>
   <p><label>Email:<br><input type="email" name="email" value="{{ email }}" required></label></p>
-  <p><label>Password (min. {{ min_password }} characters):<br><input type="password" name="password" required></label></p>
+  <p><label>Password:<br><input type="password" name="password" id="pw" required autocomplete="new-password"></label>
+     <label class="muted"><input type="checkbox" data-show-password="pw"> Show password</label><br>
+     <span class="muted" style="font-size:13px">At least {{ min_password }} characters, with a letter and a digit.</span></p>
   <button>Create account</button>
 </form>
 <p>Already registered? <a href="{% url 'login' %}">Login</a></p>
