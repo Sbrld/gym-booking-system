@@ -110,9 +110,9 @@ requirements.txt
 
 ## Documents (docs/)
 
-- Aim and objectives: TODO (`docs/aim_and_objectives.md`)
-- Competitor analysis: TODO (`docs/competitors.md`)
-- SWOT: TODO (`docs/swot.md`)
+- Aim and objectives: (`docs/aim_and_objectives.md`)
+- Competitor analysis: (`docs/competitors.md`)
+- SWOT: (`docs/swot.md`)
 - Use-case diagram: `docs/use_case_diagram.png`
 - ER diagram: `docs/er_diagram.png`
 - Architecture diagram: `docs/architecture.png`
