@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Audit log{% endblock %}
 {% block content %}
-<h2>Admin audit log</h2>
+<div class="bar">
+  <h2 style="margin:0">Admin audit log</h2>
+  <a class="btn-link" href="{% url 'admin_export_audit' %}">Export CSV</a>
+</div>
 <p class="muted">Every admin action is recorded here. Rows cannot be edited or deleted: the database blocks it.</p>
 <div class="cards">
   <div class="card"><div class="card-title">Events recorded</div><div class="card-value">{{ summary.total }}</div></div>

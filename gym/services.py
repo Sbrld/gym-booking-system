@@ -11,19 +11,30 @@ from datetime import datetime, time as dtime, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django.db import IntegrityError, transaction
-from django.db.models import Count, FloatField, Q, Sum
+from django.db.models import Case, Count, F, FloatField, Q, Sum, When
 from django.db.models.functions import Cast, Round
 from django.utils import timezone
 
 from accounts.models import Member, MembershipStatus, PasswordReset, Role
 from .audit import log_action
 from .constants import (
-    CANCEL_DEADLINE_HOURS, DEFAULT_MEMBER_BALANCE, DEFAULT_SESSION_PRICE, LOCKOUT_MINUTES, MAX_LOGIN_ATTEMPTS,
-    MIN_PASSWORD, RESET_TOKEN_MINUTES,
+    DEFAULT_MEMBER_BALANCE, DEFAULT_SESSION_PRICE, LATE_CANCEL_HOURS, LATE_CANCEL_REFUND_RATE,
+    LOCKOUT_MINUTES, MAX_LOGIN_ATTEMPTS, MIN_PASSWORD, RESET_TOKEN_MINUTES,
 )
-from .models import Booking, BookingStatus, Payment, PaymentStatus, TrainingSession
+from .models import AuditLog, Booking, BookingStatus, Payment, PaymentStatus, TrainingSession
 
 CENT = Decimal("0.01")
+_CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _csv_safe(val):
+    """Neutralize CSV/Excel formula injection by prefixing dangerous leading characters with '."""
+    if val is None:
+        return ""
+    text = str(val)
+    if text and text[0] in _CSV_FORMULA_PREFIXES:
+        return f"'{text}"
+    return text
 
 
 def money(value):
@@ -309,25 +320,38 @@ def get_member_payments(member_id):
         s = sessions.get(p.session_id)
         result.append({
             "payment_id": p.pk, "member_id": p.member_id, "session_id": p.session_id,
-            "amount": p.amount, "status": p.status, "created_at": p.created_at,
-            "refunded_at": p.refunded_at,
+            "amount": p.amount, "refund_amount": p.refund_amount, "status": p.status,
+            "created_at": p.created_at, "refunded_at": p.refunded_at,
             "title": s.title if s else f"Deleted session #{p.session_id}",
         })
     return result
 
 
 def get_payment_overview():
+    refund_statuses = [PaymentStatus.REFUNDED, PaymentStatus.PARTIAL_REFUND]
+    effective_refund = Case(
+        When(status=PaymentStatus.REFUNDED, refund_amount=Decimal("0"), then=F("amount")),
+        default=F("refund_amount"),
+    )
     agg = Payment.objects.aggregate(
         paid_count=Count("id", filter=Q(status=PaymentStatus.PAID)),
-        refunded_count=Count("id", filter=Q(status=PaymentStatus.REFUNDED)),
-        net_revenue=Sum("amount", filter=Q(status=PaymentStatus.PAID)),
-        total_refunded=Sum("amount", filter=Q(status=PaymentStatus.REFUNDED)),
+        refunded_count=Count("id", filter=Q(status__in=refund_statuses)),
+        paid_revenue=Sum("amount", filter=Q(status=PaymentStatus.PAID)),
+        retained_revenue=Sum(F("amount") - F("refund_amount"), filter=Q(status=PaymentStatus.PARTIAL_REFUND)),
+        total_refunded=Sum(effective_refund, filter=Q(status__in=refund_statuses)),
         gross_volume=Sum("amount"))
-    summary = {k: (v or (Decimal("0") if "count" not in k else 0)) for k, v in agg.items()}
+    summary = {
+        "paid_count": agg["paid_count"] or 0,
+        "refunded_count": agg["refunded_count"] or 0,
+        "net_revenue": money((agg["paid_revenue"] or Decimal("0")) + (agg["retained_revenue"] or Decimal("0"))),
+        "total_refunded": money(agg["total_refunded"] or Decimal("0")),
+        "gross_volume": money(agg["gross_volume"] or Decimal("0")),
+    }
     payments = list(Payment.objects.select_related("member").order_by("-id")[:50])
     sessions = _session_titles(p.session_id for p in payments)
     recent = [{
-        "payment_id": p.pk, "amount": p.amount, "status": p.status, "created_at": p.created_at,
+        "payment_id": p.pk, "amount": p.amount, "refund_amount": p.refund_amount,
+        "status": p.status, "created_at": p.created_at,
         "refunded_at": p.refunded_at, "member_name": p.member.name, "member_email": p.member.email,
         "session_title": sessions[p.session_id].title if p.session_id in sessions
         else f"Deleted session #{p.session_id}",
@@ -339,13 +363,9 @@ def get_payment_overview():
 # BOOKING AND CANCELLATION (atomic payment / refund)
 # =====================================================================
 def cancel_deadline(sess):
-    """Last moment when a member may still cancel (CANCEL_DEADLINE_HOURS before the start, local time)."""
-    return timezone.localtime(sess.starts_at - timedelta(hours=CANCEL_DEADLINE_HOURS))
-
-
-def can_cancel_until(sess):
-    """True while the cancellation window is still open."""
-    return timezone.now() <= sess.starts_at - timedelta(hours=CANCEL_DEADLINE_HOURS)
+    """Last moment for a cancellation with a FULL refund (LATE_CANCEL_HOURS before the start, local time).
+    Later than that the team's late-cancellation rule applies (partial refund)."""
+    return timezone.localtime(sess.starts_at - timedelta(hours=LATE_CANCEL_HOURS))
 
 
 def book_session(member_id, session_id):
@@ -389,9 +409,15 @@ def book_session(member_id, session_id):
                   f"at {sess.start_time:%H:%M} (${price:.2f} paid).")
 
 
+def is_late_cancellation(sess, now=None):
+    """True when a future training starts in less than LATE_CANCEL_HOURS."""
+    now = now or timezone.now()
+    return now < sess.starts_at < now + timedelta(hours=LATE_CANCEL_HOURS)
+
+
 def cancel_booking(member_id, booking_id, is_admin=False):
     """The Bookings row is DELETED (so the same person can book again); the Payments row becomes
-    'refunded' and the money goes back to the balance."""
+    'refunded' (100% if >= 2h before start or admin) or 'partial_refund' (50% if < 2h member)."""
     with transaction.atomic():
         b = Booking.objects.select_related("session").filter(pk=booking_id).first()
         if b is None:
@@ -399,24 +425,34 @@ def cancel_booking(member_id, booking_id, is_admin=False):
         if b.member_id != member_id and not is_admin:
             return False, "You can only cancel your own bookings."
         sess, owner_id = b.session, b.member_id
-        if sess.starts_at <= timezone.now():
+        now = timezone.now()
+        if sess.starts_at <= now:
             return False, "You cannot cancel a session that has already started or finished."
-        if not is_admin and not can_cancel_until(sess):
-            return False, (f"Too late to cancel: cancellation closes {CANCEL_DEADLINE_HOURS} hours before "
-                           f"the start ({cancel_deadline(sess):%H:%M}). Admins can still cancel for you.")
+        late_penalty = (not is_admin) and is_late_cancellation(sess, now=now)
         b.delete()
         payment = (Payment.objects.select_for_update()
                    .filter(member_id=owner_id, session_id=sess.pk, status=PaymentStatus.PAID)
                    .order_by("-id").first())
         refund_note = ""
         if payment is not None:
+            if late_penalty:
+                refund_amt = money(payment.amount * Decimal(str(LATE_CANCEL_REFUND_RATE)))
+                new_status = PaymentStatus.PARTIAL_REFUND
+            else:
+                refund_amt = money(payment.amount)
+                new_status = PaymentStatus.REFUNDED
             owner = Member.objects.select_for_update().get(pk=owner_id)
-            owner.balance = money(owner.balance + payment.amount)
+            owner.balance = money(owner.balance + refund_amt)
             owner.save(update_fields=["balance"])
-            payment.status = PaymentStatus.REFUNDED
-            payment.refunded_at = timezone.now()
-            payment.save(update_fields=["status", "refunded_at"])
-            refund_note = f" (${money(payment.amount):.2f} refunded)"
+            payment.refund_amount = refund_amt
+            payment.status = new_status
+            payment.refunded_at = now
+            payment.save(update_fields=["refund_amount", "status", "refunded_at"])
+            if late_penalty:
+                pct = int(round(float(LATE_CANCEL_REFUND_RATE) * 100))
+                refund_note = f" (${refund_amt:.2f} refunded - {pct}% late-cancellation refund)"
+            else:
+                refund_note = f" (${refund_amt:.2f} refunded)"
     return True, f"Cancelled: {sess.title} on {sess.session_date} at {sess.start_time:%H:%M}{refund_note}."
 
 
@@ -506,14 +542,89 @@ def get_member_bookings(member_id):
         "title": b.session.title, "trainer": b.session.trainer,
         "session_date": b.session.session_date, "start_time": b.session.start_time,
         "price": b.session.price, "is_past": b.session.starts_at <= now,
-        "can_cancel": can_cancel_until(b.session),
         "cancel_deadline": cancel_deadline(b.session),
+        "is_late_cancel": is_late_cancellation(b.session, now=now),
     } for b in rows]
 
 
 def get_all_bookings():
     """All confirmed bookings for the admin table, newest first."""
     return list(Booking.objects.select_related("member", "session").order_by("-booked_at", "-id"))
+
+
+def _fmt_dt(dt):
+    if dt is None:
+        return ""
+    return timezone.localtime(dt).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def get_payments_csv_rows():
+    """Header + sanitized rows for /admin/export/payments.csv."""
+    headers = [
+        "payment_id", "member_name", "member_email", "session_id", "session_title",
+        "amount", "refund_amount", "status", "created_at", "refunded_at",
+    ]
+    payments = list(Payment.objects.select_related("member").order_by("-id"))
+    sessions = _session_titles(p.session_id for p in payments)
+    rows = []
+    for p in payments:
+        s = sessions.get(p.session_id)
+        title = s.title if s else f"Deleted session #{p.session_id}"
+        rows.append([
+            _csv_safe(p.pk),
+            _csv_safe(p.member.name),
+            _csv_safe(p.member.email),
+            _csv_safe(p.session_id),
+            _csv_safe(title),
+            _csv_safe(f"{p.amount:.2f}"),
+            _csv_safe(f"{p.refund_amount:.2f}"),
+            _csv_safe(p.status),
+            _csv_safe(_fmt_dt(p.created_at)),
+            _csv_safe(_fmt_dt(p.refunded_at)),
+        ])
+    return headers, rows
+
+
+def get_bookings_csv_rows():
+    """Header + sanitized rows for /admin/export/bookings.csv."""
+    headers = [
+        "booking_id", "member_name", "member_email", "session_title",
+        "session_date", "start_time", "status", "booked_at",
+    ]
+    bookings = Booking.objects.select_related("member", "session").order_by("-booked_at", "-id")
+    rows = [
+        [
+            _csv_safe(b.pk),
+            _csv_safe(b.member.name),
+            _csv_safe(b.member.email),
+            _csv_safe(b.session.title),
+            _csv_safe(b.session.session_date.isoformat()),
+            _csv_safe(b.session.start_time.strftime("%H:%M")),
+            _csv_safe(b.status),
+            _csv_safe(_fmt_dt(b.booked_at)),
+        ]
+        for b in bookings
+    ]
+    return headers, rows
+
+
+def get_audit_csv_rows():
+    """Header + sanitized rows for /admin/export/audit.csv."""
+    headers = ["id", "created_at", "actor_id", "actor_name", "action", "target", "details"]
+    entries = AuditLog.objects.order_by("-id")
+    rows = [
+        [
+            _csv_safe(e.pk),
+            _csv_safe(_fmt_dt(e.created_at)),
+            _csv_safe(e.actor_id if e.actor_id is not None else ""),
+            _csv_safe(e.actor_name),
+            _csv_safe(e.action),
+            _csv_safe(e.target),
+            _csv_safe(e.details),
+        ]
+        for e in entries
+    ]
+    return headers, rows
 
 
 # =====================================================================

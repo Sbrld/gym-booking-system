@@ -4,8 +4,10 @@ from datetime import timedelta
 from django.utils import timezone
 
 from gym import services as svc
-from gym.constants import CANCEL_DEADLINE_HOURS
-from gym.models import Booking, TrainingSession
+from decimal import Decimal
+
+from gym.constants import LATE_CANCEL_HOURS
+from gym.models import Booking, Payment, PaymentStatus, TrainingSession
 
 from .base import GymTestCase
 
@@ -17,38 +19,41 @@ class BookingRulesTests(GymTestCase):
             title=title, trainer="Trainer", session_date=start.date(),
             start_time=start.time().replace(second=0, microsecond=0), capacity=5)
 
-    def test_member_cannot_cancel_inside_deadline(self):
-        sess = self.make_session(CANCEL_DEADLINE_HOURS - 1)
-        ok, _ = svc.book_session(self.adil.pk, sess.pk)
-        self.assertTrue(ok)
-        booking = self.booking_of(self.adil, sess)
-        balance = self.balance_of(self.adil)
-        ok, msg = svc.cancel_booking(self.adil.pk, booking.pk)
-        self.assertFalse(ok)
-        self.assertIn("Too late to cancel", msg)
-        self.assertEqual(self.count_bookings(self.adil, sess), 1)
-        self.assertEqual(self.balance_of(self.adil), balance)  # no refund
+    def test_late_cancel_gives_partial_refund(self):
+        sess = self.make_session(LATE_CANCEL_HOURS - 1)
+        self.assertTrue(svc.book_session(self.adil.pk, sess.pk)[0])
+        after_booking = self.balance_of(self.adil)
+        ok, msg = svc.cancel_booking(self.adil.pk, self.booking_of(self.adil, sess).pk)
+        self.assertTrue(ok, msg)
+        self.assertIn("late-cancellation", msg)
+        payment = Payment.objects.get(member=self.adil, session_id=sess.pk)
+        self.assertEqual(payment.status, PaymentStatus.PARTIAL_REFUND)
+        self.assertEqual(self.balance_of(self.adil), after_booking + payment.refund_amount)
+        self.assertEqual(payment.refund_amount, payment.amount / 2)
 
     def test_member_can_cancel_before_deadline(self):
-        sess = self.make_session(CANCEL_DEADLINE_HOURS + 3)
+        sess = self.make_session(LATE_CANCEL_HOURS + 3)
         svc.book_session(self.adil.pk, sess.pk)
         ok, msg = svc.cancel_booking(self.adil.pk, self.booking_of(self.adil, sess).pk)
         self.assertTrue(ok, msg)
         self.assertEqual(self.count_bookings(self.adil, sess), 0)
+        payment = Payment.objects.get(member=self.adil, session_id=sess.pk)
+        self.assertEqual(payment.status, PaymentStatus.REFUNDED)  # full refund
 
-    def test_admin_can_cancel_inside_deadline(self):
-        sess = self.make_session(CANCEL_DEADLINE_HOURS - 1)
+    def test_admin_cancel_inside_window_is_full_refund(self):
+        sess = self.make_session(LATE_CANCEL_HOURS - 1)
         svc.book_session(self.adil.pk, sess.pk)
         ok, msg = svc.cancel_booking(self.aldair.pk, self.booking_of(self.adil, sess).pk, is_admin=True)
         self.assertTrue(ok, msg)
+        self.assertEqual(Payment.objects.get(member=self.adil, session_id=sess.pk).status, PaymentStatus.REFUNDED)
 
-    def test_my_bookings_shows_cancel_flag_and_deadline(self):
-        early, late = self.make_session(CANCEL_DEADLINE_HOURS + 5, "Early"), self.make_session(CANCEL_DEADLINE_HOURS - 1, "Late")
+    def test_my_bookings_shows_late_flag_and_deadline(self):
+        early, late = self.make_session(LATE_CANCEL_HOURS + 5, "Early"), self.make_session(LATE_CANCEL_HOURS - 1, "Late")
         svc.book_session(self.adil.pk, early.pk)
         svc.book_session(self.adil.pk, late.pk)
         rows = {r["title"]: r for r in svc.get_member_bookings(self.adil.pk)}
-        self.assertTrue(rows["Early"]["can_cancel"])
-        self.assertFalse(rows["Late"]["can_cancel"])
+        self.assertFalse(rows["Early"]["is_late_cancel"])
+        self.assertTrue(rows["Late"]["is_late_cancel"])
         self.assertIn("cancel_deadline", rows["Early"])
 
     def test_cannot_book_two_sessions_at_the_same_time(self):

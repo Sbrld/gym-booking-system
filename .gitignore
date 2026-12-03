@@ -6,3 +6,6 @@ __pycache__/
 *.sqlite3
 .env
 staticfiles/
+.coverage
+.coverage.*
+htmlcov/

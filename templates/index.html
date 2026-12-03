@@ -55,10 +55,10 @@
   </div>
 </form>
 <h2>My bookings</h2>
-<p class="muted">Free cancellation with a full refund until <b>{{ cancel_hours }} hours</b> before the start.</p>
+<p class="muted">Cancel up to <b>{{ late_cancel_hours }} hours</b> before the start for a full refund. Later cancellations get a 50% refund.</p>
 <div class="table-wrap">
 <table>
-  <tr><th>Session</th><th>Trainer</th><th>Date</th><th>Time</th><th>Price</th><th>Booked at</th><th>Cancel until</th><th></th></tr>
+  <tr><th>Session</th><th>Trainer</th><th>Date</th><th>Time</th><th>Price</th><th>Booked at</th><th>Full refund until</th><th></th></tr>
   {% for b in my_bookings %}
   <tr class="{% if b.is_past %}past{% endif %}">
     <td>{{ b.title }}</td><td>{{ b.trainer }}</td><td>{{ b.session_date|date:"Y-m-d" }}</td><td>{{ b.start_time|time:"H:i" }}</td>
@@ -66,16 +66,15 @@
     <td class="mono">{% if b.is_past %}-{% else %}{{ b.cancel_deadline|date:"Y-m-d H:i" }}{% endif %}</td>
     <td>
       {% if b.is_past %}<span class="badge grey">Past</span>
-      {% elif b.can_cancel %}
+      {% else %}
       <!-- Adil: Cancel button -->
-      <form method="post" action="{% url 'cancel' %}" style="margin:0"
-            onsubmit="return confirm('Cancel {{ b.title|escapejs }} and get ${{ b.price|floatformat:2 }} back?');">
+      <form method="post" action="{% url 'cancel' %}" class="inline" style="margin:0"
+            onsubmit="return confirm('Cancel {{ b.title|escapejs }}? {% if b.is_late_cancel %}Late cancellation: only 50% of ${{ b.price|floatformat:2 }} is refunded.{% else %}You get ${{ b.price|floatformat:2 }} back.{% endif %}');">
         {% csrf_token %}
         <input type="hidden" name="booking_id" value="{{ b.booking_id }}">
         <button class="danger">Cancel &amp; Refund</button>
+        {% if b.is_late_cancel %}<span class="badge amber">&lt; {{ late_cancel_hours }}h left: 50% refund</span>{% endif %}
       </form>
-      {% else %}
-      <button type="button" class="secondary" disabled title="Cancellation closed {{ cancel_hours }} hours before the start">Cancel closed</button>
       {% endif %}
     </td>
   </tr>
@@ -86,18 +85,19 @@
 </div>
 <h2>My Payments &amp; Refunds</h2>
 <table>
-  <tr><th>ID</th><th>Session</th><th>Amount</th><th>Status</th><th>Paid at</th><th>Refunded at</th></tr>
+  <tr><th>ID</th><th>Session</th><th>Amount</th><th>Refunded</th><th>Status</th><th>Paid at</th><th>Refunded at</th></tr>
   {% for p in my_payments %}
   <tr>
     <td>#{{ p.payment_id }}</td>
     <td>{{ p.title }}</td>
     <td>${{ p.amount|floatformat:2 }}</td>
+    <td>{% if p.refund_amount > 0 %}${{ p.refund_amount|floatformat:2 }}{% if p.status == 'partial_refund' %} <span class="muted">(50% late cancel)</span>{% endif %}{% else %}-{% endif %}</td>
     <td><span class="badge {% if p.status != 'paid' %}amber{% endif %}">{{ p.status }}</span></td>
     <td>{{ p.created_at|date:"Y-m-d H:i:s" }}</td>
     <td>{{ p.refunded_at|date:"Y-m-d H:i:s"|default:"-" }}</td>
   </tr>
   {% empty %}
-  <tr><td colspan="6">No payment transactions yet.</td></tr>
+  <tr><td colspan="7">No payment transactions yet.</td></tr>
   {% endfor %}
 </table>
 {% endblock %}
