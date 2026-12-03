@@ -105,4 +105,31 @@
  button.sm{padding:3px 10px;font-size:12px}
  button:disabled{opacity:.55;cursor:not-allowed}
  @media (max-width:900px){.cal-grid{grid-template-columns:1fr}}
+ /* Redesign: softer palette, brand header, cards, nicer tables and buttons */
+ :root{--brand:#4f46e5;--brand-dark:#4338ca;--ink:#111827;--line:#e5e7eb;--bg:#f5f6fb}
+ body{background:var(--bg);max-width:1100px;line-height:1.45}
+ .brand{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-size:26px;letter-spacing:-.02em}
+ .brand-logo{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;font-size:20px}
+ .topbar{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;box-shadow:0 1px 3px rgba(17,24,39,.05);margin-bottom:12px}
+ h2{margin:22px 0 6px;font-size:20px}
+ table{border-radius:12px;box-shadow:0 1px 3px rgba(17,24,39,.06);border:1px solid var(--line)}
+ th,td{border:none;border-bottom:1px solid #f0f1f5}
+ th{background:#f3f4fb;color:#4b5563;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+ tr:last-child td{border-bottom:none}
+ button{background:var(--brand);transition:background .15s,transform .05s}
+ button:hover{background:var(--brand-dark)}
+ button:active{transform:translateY(1px)}
+ button.danger{background:#dc2626}
+ button.secondary{background:#9ca3af}
+ .btn-link{border-radius:8px}
+ .card,.load-card,.cal,.wallet-bar,.filters{border-radius:14px;box-shadow:0 1px 3px rgba(17,24,39,.05)}
+ .wallet-bar{background:linear-gradient(135deg,#eef2ff,#f5f3ff);border-color:#e0e7ff}
+ .ok,.err{display:flex;justify-content:space-between;gap:10px;align-items:center;border-radius:10px;font-weight:500}
+ .flash-close{background:none;color:inherit;padding:0 6px;font-size:18px;line-height:1}
+ .flash-close:hover{background:rgba(0,0,0,.08)}
+ .cal-slot{transition:box-shadow .15s}
+ .cal-slot:hover{box-shadow:0 2px 8px rgba(17,24,39,.12)}
+ .nav-links a.active{background:#e0e7ff;color:#3730a3}
+ .site-footer{margin:32px 0 8px;text-align:center;color:#9ca3af;font-size:12px}
+ @media (max-width:600px){.brand{font-size:21px}th,td{padding:6px 7px}}
 </style>
