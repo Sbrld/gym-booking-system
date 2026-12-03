@@ -120,6 +120,7 @@ def index(request):
         "booked_ids": {b["session_id"] for b in my_bookings},
         "upcoming_count": sum(1 for b in my_bookings if not b["is_past"]),
         "club_load": svc.get_club_load(),
+        "calendar": svc.get_week_calendar(user.pk, to_int(request.GET.get("week")) or 0, upcoming),
         "late_cancel_hours": LATE_CANCEL_HOURS,
     })
 

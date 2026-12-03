@@ -11,6 +11,7 @@
     <button type="submit">Top Up Balance</button>
   </form>
 </div>
+{% include "_calendar.html" %}
 <!-- Torezhan: search + upcoming filter -->
 <form method="get" action="{% url 'index' %}" class="bar">
   <span class="inline">
@@ -22,6 +23,7 @@
 <form method="post" action="{% url 'book' %}">
   {% csrf_token %}
   <h2>Sessions</h2>
+  <div class="table-wrap">
   <table>
     <tr><th>Title</th><th>Trainer</th><th>Date &amp; Time</th><th>Price</th><th>Occupancy &amp; Places</th><th></th></tr>
     {% for s in sessions %}
@@ -39,24 +41,35 @@
           {{ s.left }} left ({{ s.taken }} / {{ s.capacity }})
         </div>
       </td>
-      <td><button name="session_id" value="{{ s.id }}">Book</button></td>
+      <td>
+        {% if s.id in booked_ids %}<button type="button" class="secondary" disabled>Booked</button>
+        {% elif s.is_past %}<button type="button" class="secondary" disabled>Closed</button>
+        {% elif s.is_full %}<button type="button" class="secondary" disabled>Full</button>
+        {% else %}<button name="session_id" value="{{ s.id }}">Book &middot; ${{ s.price|floatformat:2 }}</button>{% endif %}
+      </td>
     </tr>
     {% empty %}
     <tr><td colspan="6">No sessions found.</td></tr>
     {% endfor %}
   </table>
+  </div>
 </form>
 <h2>My bookings</h2>
+<p class="muted">Cancel up to <b>{{ late_cancel_hours }} hours</b> before the start for a full refund. Later cancellations get a 50% refund.</p>
+<div class="table-wrap">
 <table>
-  <tr><th>Session</th><th>Trainer</th><th>Date</th><th>Time</th><th>Price</th><th>Booked at</th><th></th></tr>
+  <tr><th>Session</th><th>Trainer</th><th>Date</th><th>Time</th><th>Price</th><th>Booked at</th><th>Full refund until</th><th></th></tr>
   {% for b in my_bookings %}
   <tr class="{% if b.is_past %}past{% endif %}">
     <td>{{ b.title }}</td><td>{{ b.trainer }}</td><td>{{ b.session_date|date:"Y-m-d" }}</td><td>{{ b.start_time|time:"H:i" }}</td>
-    <td>${{ b.price|floatformat:2 }}</td><td>{{ b.booked_at|date:"Y-m-d H:i:s" }}</td>
+    <td>${{ b.price|floatformat:2 }}</td><td>{{ b.booked_at|date:"Y-m-d H:i" }}</td>
+    <td class="mono">{% if b.is_past %}-{% else %}{{ b.cancel_deadline|date:"Y-m-d H:i" }}{% endif %}</td>
     <td>
-      {% if b.is_past %}Past{% else %}
+      {% if b.is_past %}<span class="badge grey">Past</span>
+      {% else %}
       <!-- Adil: Cancel button -->
-      <form method="post" action="{% url 'cancel' %}" class="inline" style="margin:0">
+      <form method="post" action="{% url 'cancel' %}" class="inline" style="margin:0"
+            onsubmit="return confirm('Cancel {{ b.title|escapejs }}? {% if b.is_late_cancel %}Late cancellation: only 50% of ${{ b.price|floatformat:2 }} is refunded.{% else %}You get ${{ b.price|floatformat:2 }} back.{% endif %}');">
         {% csrf_token %}
         <input type="hidden" name="booking_id" value="{{ b.booking_id }}">
         <button class="danger">Cancel &amp; Refund</button>
@@ -66,9 +79,10 @@
     </td>
   </tr>
   {% empty %}
-  <tr><td colspan="7">You have no bookings yet.</td></tr>
+  <tr><td colspan="8" class="empty">You have no bookings yet.</td></tr>
   {% endfor %}
 </table>
+</div>
 <h2>My Payments &amp; Refunds</h2>
 <table>
   <tr><th>ID</th><th>Session</th><th>Amount</th><th>Refunded</th><th>Status</th><th>Paid at</th><th>Refunded at</th></tr>

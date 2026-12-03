@@ -362,6 +362,12 @@ def get_payment_overview():
 # =====================================================================
 # BOOKING AND CANCELLATION (atomic payment / refund)
 # =====================================================================
+def cancel_deadline(sess):
+    """Last moment for a cancellation with a FULL refund (LATE_CANCEL_HOURS before the start, local time).
+    Later than that the team's late-cancellation rule applies (partial refund)."""
+    return timezone.localtime(sess.starts_at - timedelta(hours=LATE_CANCEL_HOURS))
+
+
 def book_session(member_id, session_id):
     """The booking flow: membership -> future -> not booked twice -> free place -> balance.
     Balance, booking and payment are written together or not at all. Returns (ok, message)."""
@@ -377,6 +383,13 @@ def book_session(member_id, session_id):
                 return False, "This session has already started or finished."
             if Booking.objects.filter(member=member, session=sess, status=BookingStatus.CONFIRMED).exists():
                 return False, "You are already registered for this session."
+            clash = (Booking.objects.select_related("session")
+                     .filter(member=member, status=BookingStatus.CONFIRMED,
+                             session__session_date=sess.session_date, session__start_time=sess.start_time)
+                     .first())
+            if clash is not None:
+                return False, (f"Time conflict: you already booked {clash.session.title} "
+                               f"on {sess.session_date} at {sess.start_time:%H:%M}.")
             taken = Booking.objects.filter(session=sess, status=BookingStatus.CONFIRMED).count()
             if taken >= sess.capacity:
                 return False, "Sorry, this session is full."
@@ -478,6 +491,26 @@ def search_sessions(query="", only_upcoming=False):
     return result
 
 
+def get_week_calendar(member_id, week_offset=0, only_upcoming=False):
+    """Seven day columns (Monday-Sunday) with the trainings of one week, for the calendar view.
+    Every training knows if the member booked it (s.mine) and if it can be booked right now."""
+    week_offset = max(-52, min(52, week_offset))
+    today = timezone.localdate()
+    monday = today - timedelta(days=today.weekday()) + timedelta(weeks=week_offset)
+    sunday = monday + timedelta(days=6)
+    booked = set(Booking.objects.filter(member_id=member_id, status=BookingStatus.CONFIRMED)
+                 .values_list("session_id", flat=True))
+    days = [{"date": monday + timedelta(days=i), "is_today": monday + timedelta(days=i) == today,
+             "sessions": []} for i in range(7)]
+    for s in search_sessions("", only_upcoming):
+        if monday <= s.session_date <= sunday:
+            s.mine = s.pk in booked
+            s.can_book = not s.is_past and not s.is_full and not s.mine
+            days[(s.session_date - monday).days]["sessions"].append(s)
+    return {"days": days, "monday": monday, "sunday": sunday, "offset": week_offset,
+            "prev": week_offset - 1, "next": week_offset + 1}
+
+
 def get_gym_occupancy():
     upcoming = search_sessions("", only_upcoming=True)
     total_booked = sum(s.taken for s in upcoming)
@@ -509,6 +542,7 @@ def get_member_bookings(member_id):
         "title": b.session.title, "trainer": b.session.trainer,
         "session_date": b.session.session_date, "start_time": b.session.start_time,
         "price": b.session.price, "is_past": b.session.starts_at <= now,
+        "cancel_deadline": cancel_deadline(b.session),
         "is_late_cancel": is_late_cancellation(b.session, now=now),
     } for b in rows]
 

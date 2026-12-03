@@ -8,8 +8,8 @@
 </head>
 <body>
 {% with url_name=request.resolver_match.url_name %}
-<h1>Gym Booking System</h1>
-<div class="bar">
+<h1 class="brand"><span class="brand-logo">&#127947;</span> Gym Booking System</h1>
+<div class="bar topbar">
   <span>{% if user.is_authenticated %}Logged in as <b>{{ user.name }}</b>
     <span class="badge {% if user.role == 'admin' %}blue{% else %}grey{% endif %}">{{ user.role }}</span>
     <span class="badge {% if user.membership_status != 'active' %}red{% endif %}">{{ user.membership_status }}</span>
@@ -32,7 +32,8 @@
 </div>
 {% endwith %}
 {% for message in messages %}
-  <div class="{{ message.tags }}">{{ message }}</div>
+  <div class="{{ message.tags }}" role="status"><span>{{ message }}</span>
+    <button type="button" class="flash-close" aria-label="Close" onclick="this.parentNode.remove()">&times;</button></div>
 {% endfor %}
 {% block content %}{% endblock %}
 <script>
@@ -42,6 +43,11 @@ document.querySelectorAll("[data-show-password]").forEach(function (box) {
     document.getElementById(box.dataset.showPassword).type = box.checked ? "text" : "password";
   });
 });
+// Success messages disappear by themselves after 6 seconds (errors stay until closed)
+setTimeout(function () {
+  document.querySelectorAll("div.ok[role=status]").forEach(function (el) { el.remove(); });
+}, 6000);
 </script>
+<div class="site-footer">Gym Booking System &middot; KBTU</div>
 </body>
 </html>
