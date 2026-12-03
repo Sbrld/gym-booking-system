@@ -1,4 +1,6 @@
 """Views (port of the Flask routes). The URL paths are the same as in the Flask version."""
+import csv
+import io
 import re
 import subprocess
 import sys
@@ -8,14 +10,16 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
+from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from accounts.models import Member
 from . import services as svc
+from .services import _csv_safe  # re-exported for convenience/testing
 from .audit import AUDIT_KINDS, get_audit_log, get_audit_summary, log_action
-from .constants import DEFAULT_SESSION_PRICE, MIN_PASSWORD, RESET_TOKEN_MINUTES
+from .constants import DEFAULT_SESSION_PRICE, LATE_CANCEL_HOURS, MIN_PASSWORD, RESET_TOKEN_MINUTES
 
 
 def flash(request, ok, msg):
@@ -116,6 +120,7 @@ def index(request):
         "booked_ids": {b["session_id"] for b in my_bookings},
         "upcoming_count": sum(1 for b in my_bookings if not b["is_past"]),
         "club_load": svc.get_club_load(),
+        "late_cancel_hours": LATE_CANCEL_HOURS,
     })
 
 
@@ -229,6 +234,37 @@ def audit_log_view(request):
         "limit_options": (50, 100, 200)})
 
 
+def _csv_response(filename, headers, rows):
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="\r\n")
+    writer.writerow(headers)
+    writer.writerows(rows)
+    response = HttpResponse(buf.getvalue(), content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
+
+
+@require_GET
+@admin_required
+def admin_export_payments_csv(request):
+    headers, rows = svc.get_payments_csv_rows()
+    return _csv_response("payments.csv", headers, rows)
+
+
+@require_GET
+@admin_required
+def admin_export_bookings_csv(request):
+    headers, rows = svc.get_bookings_csv_rows()
+    return _csv_response("bookings.csv", headers, rows)
+
+
+@require_GET
+@admin_required
+def admin_export_audit_csv(request):
+    headers, rows = svc.get_audit_csv_rows()
+    return _csv_response("audit.csv", headers, rows)
+
+
 # ---------- tests page ----------
 _TEST_LINE = re.compile(r"^(\w+) \(([\w.]+)\)(?:\n(.+?))? \.\.\. (ok|FAIL|ERROR|skipped.*)$", re.M)
 
@@ -237,11 +273,12 @@ _TEST_LINE = re.compile(r"^(\w+) \(([\w.]+)\)(?:\n(.+?))? \.\.\. (ok|FAIL|ERROR|
 def tests_view(request):
     """Runs `manage.py test` in a separate process (own in-memory test database, so the real
     gym.db is never touched) and shows the result grouped by test class. Admin only."""
+    proc = None
     try:
         proc = subprocess.run(
-            [sys.executable, "manage.py", "test", "-v", "2", "--noinput"],
+            [sys.executable, "-W", "ignore::UserWarning", "manage.py", "test", "-v", "2", "--noinput"],
             cwd=settings.BASE_DIR, capture_output=True, text=True, timeout=240)
-        output = (proc.stdout or "") + (proc.stderr or "")
+        output = (proc.stdout or "") + "\n" + (proc.stderr or "")
     except subprocess.TimeoutExpired:
         output = "Timed out after 240 seconds."
     groups = OrderedDict()
@@ -252,7 +289,8 @@ def tests_view(request):
     group_list = [{"title": g, "results": r, "passed": sum(1 for x in r if x["ok"])} for g, r in groups.items()]
     total = sum(len(g["results"]) for g in group_list)
     passed = sum(g["passed"] for g in group_list)
+    rc_failed = getattr(proc, "returncode", 0) != 0
     summary = output.strip().splitlines()[-1] if output.strip() else ""
     return render(request, "tests.html", {
         "groups": group_list, "total": total, "passed": passed, "summary": summary,
-        "failed_output": output if passed != total or not total else ""})
+        "failed_output": output if (rc_failed or passed != total or not total) else ""})

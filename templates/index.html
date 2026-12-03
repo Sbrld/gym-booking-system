@@ -56,10 +56,11 @@
     <td>
       {% if b.is_past %}Past{% else %}
       <!-- Adil: Cancel button -->
-      <form method="post" action="{% url 'cancel' %}" style="margin:0">
+      <form method="post" action="{% url 'cancel' %}" class="inline" style="margin:0">
         {% csrf_token %}
         <input type="hidden" name="booking_id" value="{{ b.booking_id }}">
         <button class="danger">Cancel &amp; Refund</button>
+        {% if b.is_late_cancel %}<span class="badge amber">&lt; {{ late_cancel_hours }}h left: 50% refund</span>{% endif %}
       </form>
       {% endif %}
     </td>
@@ -70,18 +71,19 @@
 </table>
 <h2>My Payments &amp; Refunds</h2>
 <table>
-  <tr><th>ID</th><th>Session</th><th>Amount</th><th>Status</th><th>Paid at</th><th>Refunded at</th></tr>
+  <tr><th>ID</th><th>Session</th><th>Amount</th><th>Refunded</th><th>Status</th><th>Paid at</th><th>Refunded at</th></tr>
   {% for p in my_payments %}
   <tr>
     <td>#{{ p.payment_id }}</td>
     <td>{{ p.title }}</td>
     <td>${{ p.amount|floatformat:2 }}</td>
+    <td>{% if p.refund_amount > 0 %}${{ p.refund_amount|floatformat:2 }}{% if p.status == 'partial_refund' %} <span class="muted">(50% late cancel)</span>{% endif %}{% else %}-{% endif %}</td>
     <td><span class="badge {% if p.status != 'paid' %}amber{% endif %}">{{ p.status }}</span></td>
     <td>{{ p.created_at|date:"Y-m-d H:i:s" }}</td>
     <td>{{ p.refunded_at|date:"Y-m-d H:i:s"|default:"-" }}</td>
   </tr>
   {% empty %}
-  <tr><td colspan="6">No payment transactions yet.</td></tr>
+  <tr><td colspan="7">No payment transactions yet.</td></tr>
   {% endfor %}
 </table>
 {% endblock %}
