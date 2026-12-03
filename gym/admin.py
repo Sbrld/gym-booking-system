@@ -16,7 +16,7 @@ class BookingAdmin(admin.ModelAdmin):
 
 @admin.register(Payment)
 class PaymentAdmin(admin.ModelAdmin):
-    list_display = ("id", "member", "session_id", "amount", "status", "created_at")
+    list_display = ("id", "member", "session_id", "amount", "refund_amount", "status", "created_at")
 
 
 @admin.register(AuditLog)

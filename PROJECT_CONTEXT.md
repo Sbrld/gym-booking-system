@@ -19,8 +19,11 @@ gym/
   audit.py         log_action, audit queries, AUDIT_KINDS / AUDIT_ACTIONS
   views.py, urls.py
   seed.py, seed_data.py, management/commands/seed_demo.py
-  tests/           test_http_flows.py (31 ported tests), test_services.py, test_stage1_models.py
+  tests/           test_http_flows.py (36 tests), test_services.py (34 tests), test_stage1_models.py (9 tests),
+                   test_security.py (9 security, boundary & multithreaded concurrency tests)
 templates/         base.html, index.html, admin_dashboard.html, stats.html, audit_log.html, tests.html, ...
+docs/              RTM.md (Requirements Traceability Matrix), QA_REPORT.md (QA & Test Coverage Report)
+.github/workflows/ tests.yml (Python 3.13 CI: collectstatic, check, makemigrations --check, coverage, /tests)
 legacy_flask/      the original app.py and test_app.py (reference only)
 ```
 
@@ -28,14 +31,17 @@ legacy_flask/      the original app.py and test_app.py (reference only)
 `/` sessions + wallet + my bookings/payments, `/login`, `/register`, `/forgot-password`,
 `/reset-password/<token>`, `/logout`, `POST /topup /book /cancel`,
 admin only: `/admin`, `POST /admin/session/{create,update,delete}`, `POST /admin/member/{toggle-status,toggle-role,unlock}`,
-`/stats`, `/admin/audit`, `/tests`. Django's own admin site: `/django-admin/`.
+`GET /admin/export/{payments.csv,bookings.csv,audit.csv}`, `/stats`, `/admin/audit`, `/tests`. Django's own admin site: `/django-admin/`.
 
 ## Business rules (gym/services.py)
 - Booking checks in this order: membership active -> training in the future -> not already booked ->
   free place -> enough balance. Balance, booking and payment are written in one transaction.
-- Cancel: the Booking row is DELETED (so the person can book again), the Payment becomes `refunded`,
-  money returns to the balance. Members cancel only their own bookings; admins can cancel any (logged).
-  Past trainings cannot be cancelled.
+- Cancel: the Booking row is DELETED (so the person can book again), and money returns to the balance:
+  - Member cancels `>= 2h` before `starts_at` (`LATE_CANCEL_HOURS = 2`): **100% refund**, `Payment.status = 'refunded'`, `refund_amount = amount`.
+  - Member cancels `< 2h` before `starts_at`: **50% partial refund** (`LATE_CANCEL_REFUND_RATE = 0.5`), `Payment.status = 'partial_refund'`, `refund_amount = round(amount * 0.5, 2)`; `< 2h left: 50% refund` warning badge is shown on `/`.
+  - Admin cancels any booking (`is_admin=True`): **100% refund** (`status = 'refunded'`, `refund_amount = amount`) and logged (`booking.cancel`).
+  - Past trainings cannot be cancelled.
+- Admin CSV exports (`/admin/export/{payments,bookings,audit}.csv`): `text/csv; charset=utf-8` attachments protected by `@admin_required`, `@require_GET`, and `_csv_safe()` formula-injection neutralization (prefixes leading `=`, `+`, `-`, `@`, `\t`, `\r` with `'`).
 - Login: 5 wrong passwords -> locked for 15 minutes (the correct password is refused too while locked).
 - Password reset: single-use token, 30 minutes; no SMTP, so the link is shown on the page (demo).
 - Password rules (registration and reset): at least 8 characters, one letter and one digit (`check_password_strength`).
@@ -56,15 +62,23 @@ python manage.py makemigrations accounts gym   # only after model changes; commi
 python manage.py migrate
 python manage.py seed_demo [--core] [--reset]  # demo data (idempotent); --reset recreates gym.db
 python manage.py runserver
-python manage.py test -v 2                     # all tests
+python manage.py test -v 2                     # all 88 tests
+python -m coverage run --branch manage.py test # run with branch coverage (pip install -r requirements-dev.txt)
+python -m coverage report -m                   # 98% combined coverage report
+python manage.py check                         # Django system check
+python manage.py makemigrations --check        # verify no unmigrated model changes
 python manage.py createsuperuser               # for /django-admin/
 ```
 Demo logins (password `1234`): aldair@kbtu.kz (admin), iskander@, adil@, zhanibek@, expired@ (expired membership).
 
-## Tests
-`test_http_flows.py` = the 31 tests of the Flask project, ported. `test_services.py` covers validation,
-payments, atomicity, roles, audit log, statistics, club occupancy, the /tests page and a check that migrations
-are committed. The `/tests` page (admin only) runs `manage.py test` and shows the result.
+## Tests & QA
+`test_http_flows.py` = 36 HTTP tests (31 ported + 5 admin unlock / password strength tests). `test_services.py` (34 tests)
+covers validation, payments, atomicity, roles, audit log, statistics, club occupancy, `/tests`, and migration checks.
+`test_stage1_models.py` (9 tests) covers DB constraints, append-only triggers, and deterministic demo seeds.
+`test_security.py` (9 tests) covers strict CSRF across all 13 POST endpoints, XSS escaping, CSV export RBAC & formula-injection
+neutralization, `< 2h` late-cancellation refund boundaries, and multithreaded concurrency (`BEGIN IMMEDIATE`).
+See `docs/RTM.md` and `docs/QA_REPORT.md` for full traceability and coverage metrics (98% branch+line coverage).
+The `/tests` page (admin only) runs `manage.py test` and shows all 88 results. CI runs automatically via `.github/workflows/tests.yml`.
 
 ## Who wrote what (from the Flask code comments)
 Zhanibek: auth, trainings admin, RBAC. Adil: booking messages, cancellation. Torezhan: search and occupancy.

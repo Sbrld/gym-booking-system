@@ -21,7 +21,10 @@
   </div>
 </div>
 
-<h2>Recent admin activity</h2>
+<div class="bar">
+  <h2 style="margin:0">Recent admin activity</h2>
+  <a class="btn-link" href="{% url 'admin_export_audit' %}">Export CSV</a>
+</div>
 <div class="table-wrap"><table>
   <tr><th>When</th><th>Admin</th><th>Action</th><th>Object</th></tr>
   {% for e in recent_audit %}
@@ -106,7 +109,10 @@
   {% endfor %}
 </table>
 
-<h2>All bookings</h2>
+<div class="bar">
+  <h2 style="margin:0">All bookings</h2>
+  <a class="btn-link" href="{% url 'admin_export_bookings' %}">Export CSV</a>
+</div>
 <table>
   <tr><th>ID</th><th>Member</th><th>Email</th><th>Session</th><th>Date</th><th>Booked at</th><th></th></tr>
   {% for b in bookings %}
@@ -120,21 +126,25 @@
   {% endfor %}
 </table>
 
-<h2>Recent Payments &amp; Refunds</h2>
+<div class="bar">
+  <h2 style="margin:0">Recent Payments &amp; Refunds</h2>
+  <a class="btn-link" href="{% url 'admin_export_payments' %}">Export CSV</a>
+</div>
 <table>
-  <tr><th>ID</th><th>Member</th><th>Session</th><th>Amount</th><th>Status</th><th>Paid at</th><th>Refunded at</th></tr>
+  <tr><th>ID</th><th>Member</th><th>Session</th><th>Amount</th><th>Refunded</th><th>Status</th><th>Paid at</th><th>Refunded at</th></tr>
   {% for p in recent_payments %}
   <tr>
     <td>#{{ p.payment_id }}</td>
     <td>{{ p.member_name }} ({{ p.member_email }})</td>
     <td>{{ p.session_title }}</td>
     <td>${{ p.amount|floatformat:2 }}</td>
+    <td>{% if p.refund_amount > 0 %}${{ p.refund_amount|floatformat:2 }}{% if p.status == 'partial_refund' %} <span class="muted">(50%)</span>{% endif %}{% else %}-{% endif %}</td>
     <td><span class="badge {% if p.status != 'paid' %}amber{% endif %}">{{ p.status }}</span></td>
     <td>{{ p.created_at|date:"Y-m-d H:i:s" }}</td>
     <td>{{ p.refunded_at|date:"Y-m-d H:i:s"|default:"-" }}</td>
   </tr>
   {% empty %}
-  <tr><td colspan="7">No payments recorded yet.</td></tr>
+  <tr><td colspan="8">No payments recorded yet.</td></tr>
   {% endfor %}
 </table>
 {% endblock %}

@@ -67,13 +67,15 @@ class Booking(models.Model):
 class PaymentStatus(models.TextChoices):
     PAID = "paid", "paid"
     REFUNDED = "refunded", "refunded"
+    PARTIAL_REFUND = "partial_refund", "partial_refund"
 
 
 class Payment(models.Model):
     member = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="payments")
     session_id = models.IntegerField()  # no FK on purpose: history survives deleting a training
     amount = models.DecimalField(max_digits=8, decimal_places=2)
-    status = models.CharField(max_length=10, choices=PaymentStatus.choices, default=PaymentStatus.PAID)
+    refund_amount = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal("0.00"))
+    status = models.CharField(max_length=20, choices=PaymentStatus.choices, default=PaymentStatus.PAID)
     created_at = models.DateTimeField(default=timezone.now)
     refunded_at = models.DateTimeField(null=True, blank=True)
 
@@ -81,7 +83,12 @@ class Payment(models.Model):
         ordering = ["-created_at", "-id"]
         constraints = [
             models.CheckConstraint(condition=Q(amount__gte=Decimal("0")), name="payment_amount_non_negative"),
-            models.CheckConstraint(condition=Q(status__in=["paid", "refunded"]), name="payment_status_valid"),
+            models.CheckConstraint(
+                condition=Q(refund_amount__gte=Decimal("0")), name="payment_refund_amount_non_negative"
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=["paid", "refunded", "partial_refund"]), name="payment_status_valid"
+            ),
         ]
 
     def __str__(self):
