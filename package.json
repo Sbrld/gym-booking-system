@@ -1,0 +1,14 @@
+{
+  "name": "gym-booking-design-tools",
+  "private": true,
+  "description": "Dev-only tooling for design review: screenshots, axe accessibility checks. Not used by the Django app at runtime.",
+  "type": "module",
+  "scripts": {
+    "screens": "node scripts/screens.mjs",
+    "a11y": "node scripts/a11y.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "playwright": "^1.49.0"
+  }
+}
