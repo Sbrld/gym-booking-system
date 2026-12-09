@@ -11,3 +11,5 @@ staticfiles/
 htmlcov/
 node_modules/
 design-review/wip/
+design-review/before/
+design-review/after/

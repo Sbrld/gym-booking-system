@@ -53,6 +53,9 @@ node scripts/a11y.mjs                                     # axe-core on every pa
       97/97 tests, 47/47 smoke (15 new: calendar, week links, conflict rule, refund deadline, confirm text,
       auto-hiding success messages), 0 axe violations (incl. `?week=1`), new home/calendar/bookings screenshots.
 
+- [x] Screenshots `before/`, `after/` and `compare.html` moved to the branch `design-review-assets` (kept out of `main`);
+      Lighthouse re-run after the merge: `lighthouse-merge.json`.
+
 ## Next (for a human / backend task)
 - GZipMiddleware + server-side pagination for `/admin` bookings (see REPORT "Known limits").
 - Brand mark and photography; translations.
