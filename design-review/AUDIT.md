@@ -1,6 +1,7 @@
 # Design audit — before
 
-Screenshots: `design-review/before/*.jpg` (1440 / 768 / 390 px, light only — the site has no dark theme).
+Screenshots: `design-review/before/*.jpg` (1440 / 768 / 390 px, light only — the site has no dark theme),
+on the branch [`design-review-assets`](https://github.com/Sbrld/gym-booking-system/tree/design-review-assets/design-review) (not in `main`).
 Captured from a throwaway seeded database (`seed_demo`: 35 members, 171 trainings, 2,059 bookings).
 Scores are 1–10. Criteria: **Hier**archy, **Type**, **Space** (spacing & rhythm), **Color** (& contrast),
 **Cons**istency, **Polish**, **Resp**onsive, **States**, **A11y**, **Speed**.

@@ -1,6 +1,7 @@
 # Frontend redesign: report
 
-Branch `frontend-redesign` (not pushed). Side-by-side screenshots: open [`compare.html`](compare.html).
+Branch `frontend-redesign`. Screenshots (`before/`, `after/`, light and dark) and the side-by-side page `compare.html`
+are kept out of `main` (~43 MB); they live on the branch [`design-review-assets`](https://github.com/Sbrld/gym-booking-system/tree/design-review-assets/design-review).
 Background: [`AUDIT.md`](AUDIT.md) (problems before), [`DIRECTION.md`](DIRECTION.md) (visual direction),
 [`PROGRESS.md`](PROGRESS.md) (decision log).
 
@@ -38,6 +39,15 @@ Criteria as in the audit: hierarchy · typography · spacing/rhythm · colour/co
 
 Raw data: `lighthouse-before.json`, `lighthouse-after.json`. The baseline `/admin` was measured twice; the second run
 timed out (score 0), so the first run is reported.
+**After merging PR #6** (weekly calendar on the member page; same setup, `lighthouse-merge.json`):
+
+| Page | Perf | A11y | Best pr. | SEO | LCP | TBT | CLS | DOM |
+|---|---|---|---|---|---|---|---|---|
+| `/login` | 100 | 100 | 100 | 100 | 1.7 s | 0 ms | 0 | 106 |
+| `/` (member, with calendar) | 98 | 100 | 100 | 100 | 2.3 s | 70 ms | 0 | 1,444 |
+| `/admin` | 43 | 100 | 100 | 100 | 6.6 s | 810 ms | 0 | 22,801 |
+| `/stats` | 100 | 100 | 100 | 100 | 1.8 s | 0 ms | 0 | 343 |
+
 LCP is higher on light pages because the old site had no web font and no stylesheet at all (8 KB pages); the new pages
 load one 90 KB variable font (preloaded, `font-display: swap`, metric-matched fallback, so CLS stays 0).
 
