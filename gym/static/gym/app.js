@@ -175,7 +175,7 @@
   var dataEl = document.getElementById("club-load-data");
   if (occ && dataEl) {
     var D = JSON.parse(dataEl.textContent);
-    var DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map(function (d) { return t(d); });
+    var DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map(function (d) { return tr(d); });
     var days = $("[data-occ-days]", occ), grid = $("[data-occ-grid]", occ), axis = $("[data-occ-axis]", occ);
     var nowHour = parseInt(occ.dataset.nowHour, 10);
     var current = D.today;
