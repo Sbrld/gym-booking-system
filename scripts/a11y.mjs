@@ -11,7 +11,7 @@ const PROD = process.env.PROD_BASE;   // DEBUG=0 server, for the 404 page
 
 const pages = [
   { role: null, urls: ["/login", "/register", "/forgot-password", "/reset-password/not-a-real-token"] },
-  { role: { email: "iskander@kbtu.kz", password: "1234" }, urls: ["/", "/?q=zzzz&upcoming=1"] },
+  { role: { email: "iskander@kbtu.kz", password: "1234" }, urls: ["/", "/?q=zzzz&upcoming=1", "/?week=1", "/?q=&week=-1"] },
   { role: { email: "expired@kbtu.kz", password: "1234" }, urls: ["/"] },
   { role: { email: "aldair@kbtu.kz", password: "1234" }, urls: ["/admin", "/admin#trainings", "/admin#members", "/admin#bookings", "/admin#payments", "/stats", "/admin/audit", "/admin/audit?q=zzzz"] },
 ];

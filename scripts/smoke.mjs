@@ -78,6 +78,84 @@ try {
     check("empty search state", (await page.locator(".empty-title").first().textContent()).includes("No trainings match"));
     await ctx.close();
   }
+  // ---------- weekly calendar, booking rules and refund deadline (PR #6) ----------
+  {
+    const { ctx, page } = await session("adil@kbtu.kz");
+    const range = () => page.locator(".cal-range").textContent();
+    check("calendar: 7 days, Monday first", (await page.locator(".cal-day").count()) === 7
+      && (await page.locator(".cal-dow").first().textContent()) === "Mon");
+    check("calendar: today is marked", (await page.locator(".cal-day.is-today .badge", { hasText: "Today" }).count()) === 1);
+    const r0 = await range();
+    await Promise.all([page.waitForNavigation(), page.locator(".cal-nav").getByRole("link", { name: "Next week" }).click()]);
+    check("calendar: next week", /[?&]week=1\b/.test(page.url()) && (await range()) !== r0 && (await page.locator(".cal-day.is-today").count()) === 0, await range());
+    await Promise.all([page.waitForNavigation(), page.locator(".cal-nav").getByRole("link", { name: "Today (this week)" }).click()]);
+    check("calendar: back to this week", (await range()) === r0);
+    await page.goto(`${BASE}/?q=yoga&upcoming=1`);
+    await Promise.all([page.waitForNavigation(), page.locator(".cal-nav").getByRole("link", { name: "Next week" }).click()]);
+    const u = new URL(page.url());
+    check("calendar: week links keep the search", u.searchParams.get("q") === "yoga" && u.searchParams.get("week") === "1", page.url());
+    await page.goto(`${BASE}/`);
+
+    // two free trainings at the same moment -> book one from the calendar, the other is refused
+    const pair = await page.evaluate(() => {
+      const mine = new Set([...document.querySelectorAll(".cal-slot.mine time")].map((t) => t.dateTime));
+      const by = {};
+      document.querySelectorAll(".cal-slot:not(.mine)").forEach((li) => {
+        const b = li.querySelector("button.btn-book[name=session_id]");
+        const t = li.querySelector("time").dateTime;
+        if (b && !mine.has(t)) (by[t] = by[t] || []).push(b.value);
+      });
+      return Object.values(by).find((ids) => ids.length >= 2) || null;
+    });
+    if (!pair) check("calendar: found two trainings at the same time", false, "none left in this week's data");
+    else {
+      const minesBefore = await page.locator(".cal-slot.mine").count();
+      await Promise.all([page.waitForNavigation(), page.click(`.cal-grid button[name=session_id][value="${pair[0]}"]`)]);
+      check("calendar: booking from the calendar works", /Booked:/.test(await flash(page)), await flash(page));
+      check("calendar: booked training is marked in calendar and list",
+        (await page.locator(".cal-slot.mine").count()) === minesBefore + 1 && (await page.locator(".slot.is-booked").count()) >= 1);
+      await page.waitForTimeout(6500);
+      check("success message hides itself after 6 s", (await page.locator(".alert.ok").count()) === 0);
+      await Promise.all([page.waitForNavigation(), page.click(`.slots button[name=session_id][value="${pair[1]}"]`)]);
+      const msg = await flash(page);
+      check("rule: time conflict is refused", /Time conflict/.test(msg) && (await page.locator(".alert.err").count()) === 1, msg);
+      await page.waitForTimeout(6500);
+      check("error message stays until closed", (await page.locator(".alert.err").count()) === 1);
+    }
+
+    // refund deadline = start - LATE_CANCEL_HOURS, and the confirm text matches the refund
+    const hours = Number((await page.locator(".lede strong").textContent()).match(/\d+/)[0]);
+    const rows = await page.locator(".booking:not(.is-past)").evaluateAll((els) => els.map((li) => ({
+      meta: li.querySelector(".booking-meta").textContent.replace(/\s+/g, " "),
+      until: li.querySelector(".refund-until .num")?.textContent,
+      passed: !!li.querySelector(".refund-until.is-passed"),
+      late: !!li.querySelector(".badge.amber"),
+      confirm: li.querySelector("[data-confirm]")?.dataset.confirm || "",
+    })));
+    check("bookings: every upcoming booking shows 'Full refund until'", rows.length > 0 && rows.every((r) => r.until), `${rows.length} rows`);
+    const okDeadline = rows.every((r) => {
+      const m = r.meta.match(/(\w{3}) (\d+) (\w{3}), (\d\d):(\d\d)/);           // "Thu 10 Dec, 10:00"
+      const d = r.until.match(/(\w{3}) (\d+) (\w{3}), (\d\d):(\d\d)/);
+      const start = new Date(`${m[2]} ${m[3]} 2000 ${m[4]}:${m[5]}`), end = new Date(`${d[2]} ${d[3]} 2000 ${d[4]}:${d[5]}`);
+      return Math.round((start - end) / 36e5) === hours;
+    });
+    check(`bookings: deadline is ${hours} h before the start`, okDeadline, JSON.stringify(rows.map((r) => [r.meta, r.until])));
+    check("bookings: late flag, 'passed' and confirm text agree", rows.every((r) => r.late === r.passed
+      && (r.late ? /Late cancellation.*50% of \$\d+\.\d\d/.test(r.confirm) : /You get the full \$\d+\.\d\d back/.test(r.confirm))),
+      JSON.stringify(rows.map((r) => [r.late, r.passed, r.confirm])));
+    let asked = "";
+    page.once("dialog", (d) => { asked = d.message(); d.dismiss(); });
+    await page.locator(".booking:not(.is-past) button.btn-danger").first().click();
+    await page.waitForTimeout(200);
+    check("cancel: confirm shows the refund, dismiss keeps the booking", /refunded|back\./.test(asked) && new URL(page.url()).pathname === "/", asked);
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await session("expired@kbtu.kz");
+    check("calendar: expired member cannot book", (await page.locator(".cal-grid button.btn-book:not([disabled])").count()) === 0
+      && (await page.locator(".cal-grid button.btn-book[disabled]").count()) > 0);
+    await ctx.close();
+  }
   {
     const { ctx, page } = await session("zhanibek@kbtu.kz", { width: 390, height: 844 });
     await page.click("[data-nav-toggle]");

@@ -76,6 +76,10 @@ const SHOTS = [
   } },
 
   { name: "home-bookings", role: BOOKER, run: (p) => p.goto(`${BASE}/#bookings`) },
+  // weekly calendar and the bookings list (with the full-refund deadline), viewport-sized
+  { name: "home-calendar", role: BOOKER, widths: [1440, 390], full: false, run: (p) => p.goto(`${BASE}/#calendar`) },
+  { name: "home-calendar-next", role: BOOKER, widths: [1440, 390], full: false, run: (p) => p.goto(`${BASE}/?week=1#calendar`) },
+  { name: "home-bookings-list", role: BOOKER, widths: [1440, 390], full: false, run: (p) => p.goto(`${BASE}/#bookings`) },
   { name: "home-expired", role: EXPIRED, run: (p) => p.goto(`${BASE}/`) },
   { name: "admin", role: ADMIN, run: (p) => p.goto(`${BASE}/admin`) },
   { name: "admin-trainings", role: ADMIN, run: (p) => p.goto(`${BASE}/admin#trainings`) },

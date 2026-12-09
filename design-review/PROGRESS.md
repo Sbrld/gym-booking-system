@@ -11,7 +11,7 @@ export DATABASE_PATH="$PWD/design-review/.design.db"     # *.db is gitignored
 npm install && npx playwright install chromium            # dev-only tooling (package.json)
 node scripts/screens.mjs design-review/after              # ONLY=regex SCHEMES=light,dark optional
 node scripts/a11y.mjs                                     # axe-core on every page
-.venv/Scripts/python.exe manage.py test --noinput          # 88 tests
+.venv/Scripts/python.exe manage.py test --noinput          # 97 tests
 ```
 
 ## Constraints found in the code (must keep)
@@ -48,6 +48,10 @@ node scripts/a11y.mjs                                     # axe-core on every pa
 - [x] Pass 2: admin weight (slim rows, pre-paint paging), stats spacing, audit alignment, tablet layouts, auth messages
 - [x] Pass 3: dark mode check, test-name wrapping, scrollbar gutter, OG image + touch icon, cache-busting `?v=4`
 - [x] after/ (light + dark), REPORT.md, compare.html; final: 88/88 tests, 32/32 smoke, 0 axe violations, CI `/tests` regex OK
+
+- [x] Merge of `origin/main` (PR #6: refund deadline, time-conflict rule, weekly calendar) into the new design:
+      97/97 tests, 47/47 smoke (15 new: calendar, week links, conflict rule, refund deadline, confirm text,
+      auto-hiding success messages), 0 axe violations (incl. `?week=1`), new home/calendar/bookings screenshots.
 
 ## Next (for a human / backend task)
 - GZipMiddleware + server-side pagination for `/admin` bookings (see REPORT "Known limits").
