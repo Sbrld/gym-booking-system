@@ -58,7 +58,8 @@ const SHOTS = [
       await p.goto(href.startsWith("http") ? href : BASE + href);
   } },
   { name: "reset-invalid", role: null, run: (p) => p.goto(`${BASE}/reset-password/not-a-real-token`) },
-  { name: "not-found", role: null, run: (p) => p.goto(`${BASE}/this-page-does-not-exist`) },
+  // the branded 404 only renders with DEBUG off: set PROD_BASE to a DJANGO_DEBUG=0 server
+  { name: "not-found", role: null, run: (p) => p.goto(`${process.env.PROD_BASE || BASE}/this-page-does-not-exist`) },
 
   { name: "home", role: MEMBER, run: (p) => p.goto(`${BASE}/`) },
   { name: "home-search-empty", role: MEMBER, run: (p) => p.goto(`${BASE}/?q=zzzz-nothing&upcoming=1`) },
@@ -112,7 +113,10 @@ try {
         if (!shots.length) continue;
         const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme, reducedMotion: "reduce" });
         const page = await ctx.newPage();
-        page.on("console", (m) => { if (["error", "warning"].includes(m.type())) consoleIssues.push(`${width} ${page.url()}: ${m.type()} ${m.text()}`); });
+        page.on("console", (m) => {
+          // the 404 page's own document status is expected, not a bug
+          if (/this-page-does-not-exist/.test(page.url()) && /status of 404/.test(m.text())) return;
+          if (["error", "warning"].includes(m.type())) consoleIssues.push(`${width} ${page.url()}: ${m.type()} ${m.text()}`); });
         page.on("pageerror", (e) => consoleIssues.push(`${width} ${page.url()}: pageerror ${e.message}`));
         if (role) await login(page, role);
         for (const s of shots) {

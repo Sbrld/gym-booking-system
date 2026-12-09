@@ -37,10 +37,25 @@ node scripts/a11y.mjs                                     # axe-core on every pa
 - [x] Step 0: branch, baseline commit, tests green (88/88), design DB seeded.
 - [x] Step 1: screenshots `before/`, `AUDIT.md`.
 - [x] Step 2: `DIRECTION.md`.
-- [ ] Tokens + base shell (header/nav/footer/messages)
-- [ ] Member home
-- [ ] Auth pages
-- [ ] Admin (sections, filters, inline edit)
-- [ ] Stats, Audit, Tests, 404/500
-- [ ] Dark theme
-- [ ] Pass 2/3, axe, Lighthouse, after/, REPORT.md, compare.html
+- [x] Tokens + base shell (header/nav/footer/messages) — `gym/static/gym/app.css`, `templates/base.html`
+- [x] Member home: timetable grouped by day (`regroup`), per-row state, wallet/occupancy side column
+- [x] Auth pages: split layout, messages next to the form, live password checklist, reveal button
+- [x] Admin: tabs (hash-synced), filter + paging (25/50 rows), dirty-row marking, one form per table
+- [x] Stats, Audit, Tests, 404/500
+- [x] Dark theme via `prefers-color-scheme` (tokens only)
+- [x] axe: 0 violations (light/dark × 1440/390, all pages incl. admin tabs and 404)
+- [ ] Lighthouse before/after
+- [ ] Pass 2 (critique every page again), pass 3 (details)
+- [ ] after/, REPORT.md, compare.html, final checks
+
+## Decisions (pass 1)
+6. Book button reflects state instead of failing after POST: booked → "Booked" tag; full → "Full"; past → "Ended";
+   expired membership → disabled + note; price > balance → "Top up" link. Server checks are unchanged.
+7. Admin page: 2,059 booking forms → one shared `<form id="booking-cancel">` + `form=`/`name`/`value` buttons
+   (same POST body: `booking_id`, `next=admin`, CSRF). Same for member actions. Cuts HTML weight a lot.
+8. Destructive actions get `data-confirm` (late cancel, admin cancel, delete training, expire, role change).
+9. Capacity meters are neutral grey; amber only at ≥90%, red only when full (was green/orange everywhere).
+10. Kept every string tests/CI read (see "Constraints").
+11. Screenshots: `scripts/screens.mjs` gained states (admin tabs, edited row, member with bookings, expired member,
+    menus); 404 needs a DEBUG=0 server (`PROD_BASE`, after `collectstatic`).
+

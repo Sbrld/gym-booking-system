@@ -20,7 +20,7 @@
 <div class="home-grid">
   <div class="home-main">
     {% if user.membership_status != 'active' %}
-    <div class="alert err callout" role="note">
+    <div class="alert err callout" role="note" id="membership-note">
       <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
       <div class="alert-body"><strong>Your membership is {{ user.membership_status }}.</strong> You can look at the timetable, but booking is closed until an admin renews it.</div>
     </div>
@@ -82,7 +82,7 @@
                 {% elif s.is_full %}
                   <span class="slot-state">Full</span>
                 {% elif user.membership_status != 'active' %}
-                  <button class="btn btn-sm btn-book" type="button" disabled aria-label="Booking closed: membership {{ user.membership_status }}">Book</button>
+                  <button class="btn btn-sm btn-book" type="button" disabled aria-describedby="membership-note">Book</button>
                 {% elif s.price > user.balance %}
                   <a class="btn btn-sm btn-ghost btn-topup" href="#wallet" aria-label="Top up to book {{ s.title }}: costs ${{ s.price|floatformat:2 }}, your balance is ${{ user.balance|floatformat:2 }}">Top up</a>
                 {% else %}

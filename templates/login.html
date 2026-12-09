@@ -1,9 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Log in{% endblock %}
 {% block body_class %}page-auth{% endblock %}
+{% block messages %}{% endblock %}
 {% block content %}
 <div class="auth">
   <div class="auth-main">
+    {% include "_messages.html" %}
     <h1 class="title">Log in</h1>
     <p class="lede">Book trainings, manage your bookings and wallet.</p>
     <form method="post" action="{% url 'login' %}" class="auth-form">

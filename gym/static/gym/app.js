@@ -158,8 +158,9 @@
       var b = document.createElement("button");
       b.type = "button";
       b.className = "occ-day";
-      b.innerHTML = '<span aria-hidden="true">' + name.slice(0, 2) + "</span>";
-      b.setAttribute("aria-label", name + (d === D.today ? " (today)" : ""));
+      b.textContent = name.slice(0, 3);
+      if (d === D.today) { var t = document.createElement("span"); t.className = "sr-only"; t.textContent = " (today)"; b.appendChild(t); }
+      b.title = name;
       if (d === D.today) b.classList.add("is-today");
       b.addEventListener("click", function () { current = d; draw(); });
       days.appendChild(b);

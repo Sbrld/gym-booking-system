@@ -1,9 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Create account{% endblock %}
 {% block body_class %}page-auth{% endblock %}
+{% block messages %}{% endblock %}
 {% block content %}
 <div class="auth">
   <div class="auth-main">
+    {% include "_messages.html" %}
     <h1 class="title">Create account</h1>
     <p class="lede">New members start with an active membership and a $100 demo balance.</p>
     <form method="post" action="{% url 'register' %}" class="auth-form">
