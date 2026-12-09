@@ -1,0 +1,57 @@
+{# Weekly calendar (PR #6) in the design-system look. Context: calendar (services.get_week_calendar), q, upcoming, user. #}
+{% with keep=q|urlencode %}
+<section class="section cal" id="calendar" aria-labelledby="calendar-title">
+  <div class="section-head cal-head">
+    <h2 class="section-title" id="calendar-title">Weekly calendar</h2>
+    <span class="section-meta cal-range">{{ calendar.monday|date:"j M" }} &ndash; {{ calendar.sunday|date:"j M Y" }}</span>
+    <nav class="actions cal-nav" aria-label="Calendar weeks">
+      <a class="btn btn-secondary btn-sm" href="?week={{ calendar.prev }}{% if q or not upcoming %}&amp;q={{ keep }}{% if upcoming %}&amp;upcoming=1{% endif %}{% endif %}#calendar">
+        <svg class="icon icon-flip" aria-hidden="true"><use href="#i-chevron"/></svg>Prev<span class="sr-only"> week</span></a>
+      {% if calendar.offset != 0 %}<a class="btn btn-ghost btn-sm" href="?week=0{% if q or not upcoming %}&amp;q={{ keep }}{% if upcoming %}&amp;upcoming=1{% endif %}{% endif %}#calendar">Today<span class="sr-only"> (this week)</span></a>{% endif %}
+      <a class="btn btn-secondary btn-sm" href="?week={{ calendar.next }}{% if q or not upcoming %}&amp;q={{ keep }}{% if upcoming %}&amp;upcoming=1{% endif %}{% endif %}#calendar">Next<span class="sr-only"> week</span>
+        <svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></a>
+    </nav>
+  </div>
+  <ul class="cal-legend" aria-label="Legend">
+    <li><span class="cal-key free" aria-hidden="true"></span>Free</li>
+    <li><span class="cal-key mine" aria-hidden="true"></span>Booked by you</li>
+    <li><span class="cal-key full" aria-hidden="true"></span>Full</li>
+    <li><span class="cal-key past" aria-hidden="true"></span>Past</li>
+  </ul>
+  <form method="post" action="{% url 'book' %}">
+    {% csrf_token %}
+    <ol class="cal-grid">
+      {% for day in calendar.days %}
+      <li class="cal-day{% if day.is_today %} is-today{% endif %}{% if not day.sessions %} is-empty{% endif %}" aria-labelledby="cal-{{ day.date|date:'Ymd' }}">
+        <h3 class="cal-day-name" id="cal-{{ day.date|date:'Ymd' }}">
+          <span class="cal-dow">{{ day.date|date:"D" }}</span> <span class="cal-date">{{ day.date|date:"j M" }}</span>
+          {% if day.is_today %}<span class="badge volt">Today</span>{% endif %}
+        </h3>
+        {% if day.sessions %}
+        <ul class="cal-slots">
+          {% for s in day.sessions %}
+          <li class="cal-slot{% if s.mine %} mine{% elif s.is_past %} past{% elif s.is_full %} full{% endif %}">
+            <span class="cal-line"><time class="cal-time num" datetime="{{ s.session_date|date:'Y-m-d' }}T{{ s.start_time|time:'H:i' }}">{{ s.start_time|time:"H:i" }}</time> <span class="cal-title">{{ s.title }}</span></span>
+            <span class="cal-meta"><span class="cal-trainer">{{ s.trainer }}</span> &middot; <span class="cal-left">{% if s.is_full %}Full{% else %}{{ s.left }} left{% endif %}</span> &middot; <span class="num">${{ s.price|floatformat:2 }}</span></span>
+            <span class="cal-action">
+              {% if s.mine %}<span class="badge volt"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Booked</span>
+              {% elif s.can_book %}
+                {% if user.membership_status != 'active' %}<button class="btn btn-sm btn-book" type="button" disabled aria-describedby="membership-note">Book</button>
+                {% elif s.price > user.balance %}<a class="btn btn-sm btn-ghost btn-topup" href="#wallet" aria-label="Top up to book {{ s.title }}, {{ day.date|date:'l j F' }} at {{ s.start_time|time:'H:i' }}">Top up</a>
+                {% else %}<button class="btn btn-sm btn-book" name="session_id" value="{{ s.id }}" aria-label="Book {{ s.title }}, {{ day.date|date:'l j F' }} at {{ s.start_time|time:'H:i' }}, ${{ s.price|floatformat:2 }}">Book</button>{% endif %}
+              {% elif s.is_full and not s.is_past %}<span class="badge red">Full</span>
+              {% elif s.is_past %}<span class="cal-state">Ended</span>
+              {% endif %}
+            </span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="cal-empty">No sessions</p>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </form>
+</section>
+{% endwith %}

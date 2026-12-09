@@ -77,14 +77,25 @@
   });
 
   /* ---- dismissible messages ---- */
+  var removeAlert = function (box) {
+    var list = box.parentElement;
+    box.remove();
+    if (list && !list.children.length) list.remove();
+  };
   $$("[data-dismiss]").forEach(function (btn) {
     btn.hidden = false;
-    btn.addEventListener("click", function () {
-      var box = btn.closest(".alert");
-      var list = box.parentElement;
-      box.remove();
-      if (list && !list.children.length) list.remove();
-    });
+    btn.addEventListener("click", function () { removeAlert(btn.closest(".alert")); });
+  });
+  // Success messages disappear by themselves after 6 seconds; errors stay until closed.
+  // The timer waits while the pointer or keyboard focus is on the message.
+  $$(".messages .alert.ok").forEach(function (box) {
+    var timer;
+    var start = function () { clearTimeout(timer); timer = setTimeout(function () { removeAlert(box); }, 6000); };
+    box.addEventListener("mouseenter", function () { clearTimeout(timer); });
+    box.addEventListener("mouseleave", start);
+    box.addEventListener("focusin", function () { clearTimeout(timer); });
+    box.addEventListener("focusout", start);
+    start();
   });
 
   /* ---- confirmation for destructive buttons ---- */

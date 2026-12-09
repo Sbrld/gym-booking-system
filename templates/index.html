@@ -11,21 +11,24 @@
 </div>
 
 <nav class="tabs jump" aria-label="On this page">
-  <a href="#timetable" aria-current="true">Trainings</a>
+  <a href="#calendar" aria-current="true">Calendar</a>
+  <a href="#timetable">Trainings</a>
   <a href="#bookings">My bookings <span class="count">{{ upcoming_count }}</span></a>
   <a href="#payments">Payments</a>
   <a href="#wallet" class="jump-wallet">Wallet</a>
 </nav>
 
+{% if user.membership_status != 'active' %}
+<div class="alert err callout" role="note" id="membership-note">
+  <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
+  <div class="alert-body"><strong>Your membership is {{ user.membership_status }}.</strong> You can look at the timetable, but booking is closed until an admin renews it.</div>
+</div>
+{% endif %}
+
+{% include "_calendar.html" %}
+
 <div class="home-grid">
   <div class="home-main">
-    {% if user.membership_status != 'active' %}
-    <div class="alert err callout" role="note" id="membership-note">
-      <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
-      <div class="alert-body"><strong>Your membership is {{ user.membership_status }}.</strong> You can look at the timetable, but booking is closed until an admin renews it.</div>
-    </div>
-    {% endif %}
-
     <section id="timetable" aria-labelledby="timetable-title">
       <h2 id="timetable-title" class="sr-only">Trainings</h2>
       <!-- Torezhan: search + upcoming filter -->
@@ -40,6 +43,7 @@
           <span class="switch-track" aria-hidden="true"></span>
           Upcoming only
         </label>
+        {% if calendar.offset %}<input type="hidden" name="week" value="{{ calendar.offset }}">{% endif %}
         <button class="btn btn-secondary" type="submit">Search</button>
       </form>
       <p class="result-meta" aria-live="polite">
@@ -117,7 +121,7 @@
           <div class="booking-main">
             <span class="booking-title">{{ b.title }}</span>
             <span class="booking-meta">{{ b.session_date|date:"D j M" }}, <span class="num">{{ b.start_time|time:"H:i" }}</span> · {{ b.trainer }} · <span class="num">${{ b.price|floatformat:2 }}</span></span>
-            <span class="booking-meta small">Booked {{ b.booked_at|date:"j M, H:i" }}</span>
+            <span class="booking-meta small">Booked {{ b.booked_at|date:"j M, H:i" }}{% if not b.is_past %} · <span class="refund-until{% if b.is_late_cancel %} is-passed{% endif %}">Full refund until <span class="num">{{ b.cancel_deadline|date:"D j M, H:i" }}</span>{% if b.is_late_cancel %} (passed){% endif %}</span>{% endif %}</span>
           </div>
           <div class="booking-action">
             {% if b.is_past %}<span class="slot-state">Finished</span>{% else %}
@@ -126,7 +130,7 @@
               {% csrf_token %}
               <input type="hidden" name="booking_id" value="{{ b.booking_id }}">
               {% if b.is_late_cancel %}<span class="badge amber">&lt; {{ late_cancel_hours }}h left: 50% refund</span>{% endif %}
-              <button class="btn btn-danger btn-sm" data-confirm="{% if b.is_late_cancel %}Cancel {{ b.title }}? It starts in less than {{ late_cancel_hours }} hours, so only 50% goes back to your wallet.{% else %}Cancel {{ b.title }} on {{ b.session_date|date:'D j M' }}? The full ${{ b.price|floatformat:2 }} goes back to your wallet.{% endif %}">Cancel &amp; refund</button>
+              <button class="btn btn-danger btn-sm" data-confirm="{% if b.is_late_cancel %}Cancel {{ b.title }} on {{ b.session_date|date:'D j M' }}? Late cancellation: it starts in less than {{ late_cancel_hours }} hours, so only 50% of ${{ b.price|floatformat:2 }} is refunded.{% else %}Cancel {{ b.title }} on {{ b.session_date|date:'D j M' }}? You get the full ${{ b.price|floatformat:2 }} back.{% endif %}">Cancel &amp; refund</button>
             </form>
             {% endif %}
           </div>
