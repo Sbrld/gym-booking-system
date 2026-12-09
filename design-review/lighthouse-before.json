@@ -1,0 +1,75 @@
+{
+  "login": {
+    "performance": 100,
+    "accessibility": 91,
+    "bestPractices": 96,
+    "seo": 90,
+    "fcp": "0.6 s",
+    "lcp": "0.8 s",
+    "tbt": "0 ms",
+    "cls": "0",
+    "transfer": "Total size was 8 KiB",
+    "domSize": "24 elements",
+    "failed": [
+      "errors-in-console",
+      "html-has-lang",
+      "meta-description"
+    ]
+  },
+  "home": {
+    "performance": 100,
+    "accessibility": 83,
+    "bestPractices": 96,
+    "seo": 90,
+    "fcp": "0.9 s",
+    "lcp": "0.9 s",
+    "tbt": "0 ms",
+    "cls": "0",
+    "transfer": "Total size was 39 KiB",
+    "domSize": "927 elements",
+    "failed": [
+      "errors-in-console",
+      "color-contrast",
+      "html-has-lang",
+      "td-has-header",
+      "meta-description"
+    ]
+  },
+  "admin": {
+    "performance": 37,
+    "accessibility": 83,
+    "bestPractices": 96,
+    "seo": 90,
+    "fcp": "7.7 s",
+    "lcp": "7.8 s",
+    "tbt": "950 ms",
+    "cls": "0",
+    "transfer": "Total size was 1,338 KiB",
+    "domSize": "31,926 elements",
+    "failed": [
+      "errors-in-console",
+      "html-has-lang",
+      "label",
+      "td-has-header",
+      "meta-description"
+    ],
+    "note": "first of two runs; the second run timed out (score 0)"
+  },
+  "stats": {
+    "performance": 100,
+    "accessibility": 89,
+    "bestPractices": 96,
+    "seo": 90,
+    "fcp": "0.7 s",
+    "lcp": "0.8 s",
+    "tbt": "0 ms",
+    "cls": "0",
+    "transfer": "Total size was 12 KiB",
+    "domSize": "204 elements",
+    "failed": [
+      "errors-in-console",
+      "html-has-lang",
+      "meta-description"
+    ]
+  }
+}

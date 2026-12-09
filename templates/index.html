@@ -1,103 +1,205 @@
 {% extends "base.html" %}
-{% block title %}Sessions{% endblock %}
+{% block title %}Timetable{% endblock %}
 {% block content %}
-{% include "_occupancy.html" %}
-<div class="wallet-bar">
-  <span>Wallet Balance: <b>${{ user.balance|floatformat:2 }}</b> &middot; My upcoming bookings: <b>{{ upcoming_count }}</b></span>
-  <form method="post" action="{% url 'topup' %}" class="inline" style="margin:0">
-    {% csrf_token %}
-    <label for="topup-amt" style="font-size:13px">Top Up ($):</label>
-    <input id="topup-amt" type="number" step="0.01" min="1" max="10000" name="amount" value="50" required style="width:90px">
-    <button type="submit">Top Up Balance</button>
-  </form>
-</div>
-{% include "_calendar.html" %}
-<!-- Torezhan: search + upcoming filter -->
-<form method="get" action="{% url 'index' %}" class="bar">
-  <span class="inline">
-    <input name="q" placeholder="Search title or trainer" value="{{ q }}">
-    <label><input type="checkbox" name="upcoming" value="1" {% if upcoming %}checked{% endif %}> Upcoming only</label>
-    <button>Search</button>
-  </span>
-</form>
-<form method="post" action="{% url 'book' %}">
-  {% csrf_token %}
-  <h2>Sessions</h2>
-  <div class="table-wrap">
-  <table>
-    <tr><th>Title</th><th>Trainer</th><th>Date &amp; Time</th><th>Price</th><th>Occupancy &amp; Places</th><th></th></tr>
-    {% for s in sessions %}
-    <tr class="{% if s.is_full %}full{% endif %} {% if s.is_past %}past{% endif %}">
-      <td>{{ s.title }}
-        {% if s.id in booked_ids %}<span class="badge">&#10003; Booked</span>{% endif %}
-        {% if s.is_past %}<span class="badge grey">past</span>{% endif %}</td>
-      <td>{{ s.trainer }}</td>
-      <td>{{ s.session_date|date:"Y-m-d" }} {{ s.start_time|time:"H:i" }}</td>
-      <td><b>${{ s.price|floatformat:2 }}</b></td>
-      <td>
-        <span class="progress-track sm"><span class="progress-fill fill-{{ s.load_level }}" style="display:block;width:{{ s.occupancy_pct }}%"></span></span>
-        <span class="badge {{ s.badge }}">{{ s.load_label }} ({{ s.occupancy_pct }}%)</span>
-        <div style="font-size:12px;margin-top:2px" class="{% if s.low_spots %}low-spots{% endif %}">
-          {{ s.left }} left ({{ s.taken }} / {{ s.capacity }})
-        </div>
-      </td>
-      <td>
-        {% if s.id in booked_ids %}<button type="button" class="secondary" disabled>Booked</button>
-        {% elif s.is_past %}<button type="button" class="secondary" disabled>Closed</button>
-        {% elif s.is_full %}<button type="button" class="secondary" disabled>Full</button>
-        {% else %}<button name="session_id" value="{{ s.id }}">Book &middot; ${{ s.price|floatformat:2 }}</button>{% endif %}
-      </td>
-    </tr>
-    {% empty %}
-    <tr><td colspan="6">No sessions found.</td></tr>
-    {% endfor %}
-  </table>
+{% now "Y-m-d" as today %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">{% now "l, j F" %}</p>
+    <h1 class="title">Timetable</h1>
+    <p class="lede">Pick a training and pay for it from your wallet. Cancel at least <strong>{{ late_cancel_hours }} hours</strong> before it starts for a full refund; after that you get half back.</p>
   </div>
-</form>
-<h2>My bookings</h2>
-<p class="muted">Cancel up to <b>{{ late_cancel_hours }} hours</b> before the start for a full refund. Later cancellations get a 50% refund.</p>
-<div class="table-wrap">
-<table>
-  <tr><th>Session</th><th>Trainer</th><th>Date</th><th>Time</th><th>Price</th><th>Booked at</th><th>Full refund until</th><th></th></tr>
-  {% for b in my_bookings %}
-  <tr class="{% if b.is_past %}past{% endif %}">
-    <td>{{ b.title }}</td><td>{{ b.trainer }}</td><td>{{ b.session_date|date:"Y-m-d" }}</td><td>{{ b.start_time|time:"H:i" }}</td>
-    <td>${{ b.price|floatformat:2 }}</td><td>{{ b.booked_at|date:"Y-m-d H:i" }}</td>
-    <td class="mono">{% if b.is_past %}-{% else %}{{ b.cancel_deadline|date:"Y-m-d H:i" }}{% endif %}</td>
-    <td>
-      {% if b.is_past %}<span class="badge grey">Past</span>
-      {% else %}
-      <!-- Adil: Cancel button -->
-      <form method="post" action="{% url 'cancel' %}" class="inline" style="margin:0"
-            onsubmit="return confirm('Cancel {{ b.title|escapejs }}? {% if b.is_late_cancel %}Late cancellation: only 50% of ${{ b.price|floatformat:2 }} is refunded.{% else %}You get ${{ b.price|floatformat:2 }} back.{% endif %}');">
-        {% csrf_token %}
-        <input type="hidden" name="booking_id" value="{{ b.booking_id }}">
-        <button class="danger">Cancel &amp; Refund</button>
-        {% if b.is_late_cancel %}<span class="badge amber">&lt; {{ late_cancel_hours }}h left: 50% refund</span>{% endif %}
-      </form>
-      {% endif %}
-    </td>
-  </tr>
-  {% empty %}
-  <tr><td colspan="8" class="empty">You have no bookings yet.</td></tr>
-  {% endfor %}
-</table>
 </div>
-<h2>My Payments &amp; Refunds</h2>
-<table>
-  <tr><th>ID</th><th>Session</th><th>Amount</th><th>Refunded</th><th>Status</th><th>Paid at</th><th>Refunded at</th></tr>
-  {% for p in my_payments %}
-  <tr>
-    <td>#{{ p.payment_id }}</td>
-    <td>{{ p.title }}</td>
-    <td>${{ p.amount|floatformat:2 }}</td>
-    <td>{% if p.refund_amount > 0 %}${{ p.refund_amount|floatformat:2 }}{% if p.status == 'partial_refund' %} <span class="muted">(50% late cancel)</span>{% endif %}{% else %}-{% endif %}</td>
-    <td><span class="badge {% if p.status != 'paid' %}amber{% endif %}">{{ p.status }}</span></td>
-    <td>{{ p.created_at|date:"Y-m-d H:i:s" }}</td>
-    <td>{{ p.refunded_at|date:"Y-m-d H:i:s"|default:"-" }}</td>
-  </tr>
-  {% empty %}
-  <tr><td colspan="7">No payment transactions yet.</td></tr>
-  {% endfor %}
-</table>
+
+<nav class="tabs jump" aria-label="On this page">
+  <a href="#calendar" aria-current="true">Calendar</a>
+  <a href="#timetable">Trainings</a>
+  <a href="#bookings">My bookings <span class="count">{{ upcoming_count }}</span></a>
+  <a href="#payments">Payments</a>
+  <a href="#wallet" class="jump-wallet">Wallet</a>
+</nav>
+
+{% if user.membership_status != 'active' %}
+<div class="alert err callout" role="note" id="membership-note">
+  <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
+  <div class="alert-body"><strong>Your membership is {{ user.membership_status }}.</strong> You can look at the timetable, but booking is closed until an admin renews it.</div>
+</div>
+{% endif %}
+
+{% include "_calendar.html" %}
+
+<div class="home-grid">
+  <div class="home-main">
+    <section id="timetable" aria-labelledby="timetable-title">
+      <h2 id="timetable-title" class="sr-only">Trainings</h2>
+      <!-- Torezhan: search + upcoming filter -->
+      <form method="get" action="{% url 'index' %}" class="toolbar filter-bar" role="search">
+        <div class="grow input-icon">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <label for="q" class="sr-only">Search by training or trainer</label>
+          <input class="input" id="q" name="q" type="search" placeholder="Search training or trainer" value="{{ q }}" autocomplete="off">
+        </div>
+        <label class="switch">
+          <input type="checkbox" name="upcoming" value="1" {% if upcoming %}checked{% endif %}>
+          <span class="switch-track" aria-hidden="true"></span>
+          Upcoming only
+        </label>
+        {% if calendar.offset %}<input type="hidden" name="week" value="{{ calendar.offset }}">{% endif %}
+        <button class="btn btn-secondary" type="submit">Search</button>
+      </form>
+      <p class="result-meta" aria-live="polite">
+        {{ sessions|length }} training{{ sessions|length|pluralize }}{% if q %} matching “{{ q }}”{% endif %}{% if upcoming %}, upcoming only{% endif %}
+        {% if q or not upcoming %}· <a class="link" href="{% url 'index' %}">Reset</a>{% endif %}
+      </p>
+
+      {% if sessions %}
+      <form method="post" action="{% url 'book' %}" class="days">
+        {% csrf_token %}
+        {% regroup sessions by session_date as days %}
+        {% for day in days %}
+        <section class="day" aria-labelledby="day-{{ day.grouper|date:'Ymd' }}">
+          <h3 class="day-head" id="day-{{ day.grouper|date:'Ymd' }}">
+            <span class="day-name">{{ day.grouper|date:"l" }}</span>
+            <span class="day-date">{{ day.grouper|date:"j F" }}</span>
+            {% if day.grouper|date:"Y-m-d" == today %}<span class="badge volt">Today</span>{% endif %}
+            <span class="day-count">{{ day.list|length }} training{{ day.list|length|pluralize }}</span>
+          </h3>
+          <ol class="slots">
+            {% for s in day.list %}
+            <li class="slot{% if s.id in booked_ids %} is-booked{% elif s.is_past %} is-past{% elif s.is_full %} is-full{% endif %}">
+              <time class="slot-time" datetime="{{ s.session_date|date:'Y-m-d' }}T{{ s.start_time|time:'H:i' }}">{{ s.start_time|time:"H:i" }}</time>
+              <div class="slot-main">
+                <span class="slot-title">{{ s.title }}</span>
+                <span class="slot-trainer">with {{ s.trainer }}</span>
+              </div>
+              <div class="slot-cap">
+                <div class="meter {{ s.load_level }}{% if s.is_full %} full{% endif %}" role="img" aria-label="{{ s.taken }} of {{ s.capacity }} places taken ({{ s.load_label }})"><span style="width:{{ s.occupancy_pct }}%"></span></div>
+                <span class="slot-left{% if s.low_spots and not s.is_full %} is-low{% endif %}">
+                  {% if s.is_full %}Full · {{ s.capacity }} of {{ s.capacity }}{% else %}{{ s.left }} of {{ s.capacity }} left{% endif %}
+                </span>
+              </div>
+              <div class="slot-price num">${{ s.price|floatformat:"-2" }}</div>
+              <div class="slot-action">
+                {% if s.id in booked_ids %}
+                  <span class="badge volt"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Booked</span>
+                {% elif s.is_past %}
+                  <span class="slot-state">Ended</span>
+                {% elif s.is_full %}
+                  <span class="slot-state">Full</span>
+                {% elif user.membership_status != 'active' %}
+                  <button class="btn btn-sm btn-book" type="button" disabled aria-describedby="membership-note">Book</button>
+                {% elif s.price > user.balance %}
+                  <a class="btn btn-sm btn-ghost btn-topup" href="#wallet" aria-label="Top up to book {{ s.title }}: costs ${{ s.price|floatformat:2 }}, your balance is ${{ user.balance|floatformat:2 }}">Top up</a>
+                {% else %}
+                  <button class="btn btn-sm btn-book" name="session_id" value="{{ s.id }}" aria-label="Book {{ s.title }}, {{ s.session_date|date:'l j F' }} at {{ s.start_time|time:'H:i' }}, ${{ s.price|floatformat:2 }}">Book</button>
+                {% endif %}
+              </div>
+            </li>
+            {% endfor %}
+          </ol>
+        </section>
+        {% endfor %}
+      </form>
+      {% else %}
+      <div class="empty">
+        <p class="empty-title">{% if q %}No trainings match “{{ q }}”.{% else %}No trainings in the timetable yet.{% endif %}</p>
+        <p>{% if q %}Try a trainer's name or a shorter word{% if upcoming %}, or include past trainings{% endif %}.{% else %}New trainings appear here as soon as an admin adds them.{% endif %}</p>
+        {% if q or not upcoming %}<a class="btn btn-secondary btn-sm" href="{% url 'index' %}">Show all upcoming trainings</a>{% endif %}
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="section" id="bookings" aria-labelledby="bookings-title">
+      <div class="section-head">
+        <h2 class="section-title" id="bookings-title">My bookings</h2>
+        <span class="section-meta">{{ upcoming_count }} upcoming</span>
+      </div>
+      {% if my_bookings %}
+      <ul class="bookings">
+        {% for b in my_bookings %}
+        <li class="booking{% if b.is_past %} is-past{% endif %}">
+          <div class="date-tile" aria-hidden="true"><span class="date-tile-day">{{ b.session_date|date:"j" }}</span><span class="date-tile-mon">{{ b.session_date|date:"M" }}</span></div>
+          <div class="booking-main">
+            <span class="booking-title">{{ b.title }}</span>
+            <span class="booking-meta">{{ b.session_date|date:"D j M" }}, <span class="num">{{ b.start_time|time:"H:i" }}</span> · {{ b.trainer }} · <span class="num">${{ b.price|floatformat:2 }}</span></span>
+            <span class="booking-meta small">Booked {{ b.booked_at|date:"j M, H:i" }}{% if not b.is_past %} · <span class="refund-until{% if b.is_late_cancel %} is-passed{% endif %}">Full refund until <span class="num">{{ b.cancel_deadline|date:"D j M, H:i" }}</span>{% if b.is_late_cancel %} (passed){% endif %}</span>{% endif %}</span>
+          </div>
+          <div class="booking-action">
+            {% if b.is_past %}<span class="slot-state">Finished</span>{% else %}
+            <!-- Adil: Cancel button -->
+            <form method="post" action="{% url 'cancel' %}">
+              {% csrf_token %}
+              <input type="hidden" name="booking_id" value="{{ b.booking_id }}">
+              {% if b.is_late_cancel %}<span class="badge amber">&lt; {{ late_cancel_hours }}h left: 50% refund</span>{% endif %}
+              <button class="btn btn-danger btn-sm" data-confirm="{% if b.is_late_cancel %}Cancel {{ b.title }} on {{ b.session_date|date:'D j M' }}? Late cancellation: it starts in less than {{ late_cancel_hours }} hours, so only 50% of ${{ b.price|floatformat:2 }} is refunded.{% else %}Cancel {{ b.title }} on {{ b.session_date|date:'D j M' }}? You get the full ${{ b.price|floatformat:2 }} back.{% endif %}">Cancel &amp; refund</button>
+            </form>
+            {% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty">
+        <p class="empty-title">You have no bookings yet.</p>
+        <p>Book a training above; it shows up here with a cancel button.</p>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="section" id="payments" aria-labelledby="payments-title">
+      <div class="section-head">
+        <h2 class="section-title" id="payments-title">My Payments &amp; Refunds</h2>
+        <span class="section-meta">{{ my_payments|length }} transaction{{ my_payments|length|pluralize }}</span>
+      </div>
+      {% if my_payments %}
+      <div class="table-wrap table-stack">
+        <table class="table">
+          <thead><tr><th scope="col">Training</th><th scope="col" class="num">Paid</th><th scope="col" class="num">Refunded</th><th scope="col">Status</th><th scope="col">Date</th></tr></thead>
+          <tbody>
+          {% for p in my_payments %}
+          <tr>
+            <td class="cell-main">{{ p.title }} <span class="cell-sub mono">#{{ p.payment_id }}</span></td>
+            <td class="num" data-label="Paid">${{ p.amount|floatformat:2 }}</td>
+            <td class="num" data-label="Refunded">{% if p.refund_amount > 0 %}${{ p.refund_amount|floatformat:2 }}{% if p.status == 'partial_refund' %} <span class="muted">(50% late cancel)</span>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+            <td data-label="Status">{% include "_payment_status.html" with status=p.status %}</td>
+            <td data-label="Date"><span class="num">{{ p.created_at|date:"j M Y, H:i" }}</span>{% if p.refunded_at %}<span class="cell-sub">refunded {{ p.refunded_at|date:"j M, H:i" }}</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty">
+        <p class="empty-title">No payment transactions yet.</p>
+        <p>Each booking payment and its refund will be listed here.</p>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="home-side" aria-label="Wallet and club occupancy">
+    <section class="panel panel-pad wallet" id="wallet" aria-labelledby="wallet-title">
+      <h2 class="wallet-label" id="wallet-title">Wallet balance</h2>
+      <p class="wallet-amount num">${{ user.balance|floatformat:"2g" }}</p>
+      <p class="wallet-sub"><a class="link" href="#bookings">{{ upcoming_count }} upcoming booking{{ upcoming_count|pluralize }}</a></p>
+      <form method="post" action="{% url 'topup' %}" class="wallet-form">
+        {% csrf_token %}
+        <label class="label" for="topup-amt">Top up</label>
+        <div class="wallet-row">
+          <div class="input-affix">
+            <span class="affix" aria-hidden="true">$</span>
+            <input class="input" id="topup-amt" type="number" inputmode="decimal" step="0.01" min="1" max="10000" name="amount" value="50" required aria-describedby="topup-hint">
+          </div>
+          <button class="btn" type="submit">Add money</button>
+        </div>
+        <div class="chips" data-amount-chips data-target="topup-amt" hidden>
+          <button type="button" class="chip" data-amount="20">$20</button>
+          <button type="button" class="chip" data-amount="50">$50</button>
+          <button type="button" class="chip" data-amount="100">$100</button>
+        </div>
+        <p class="hint" id="topup-hint">Between $1 and $10,000. Demo wallet: no real card is charged.</p>
+      </form>
+    </section>
+    {% include "_occupancy.html" %}
+  </aside>
+</div>
 {% endblock %}

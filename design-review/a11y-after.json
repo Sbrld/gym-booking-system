@@ -1,0 +1,386 @@
+[
+  {
+    "scheme": "light",
+    "width": 1440,
+    "url": "/login",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 1440,
+    "url": "/register",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 1440,
+    "url": "/forgot-password",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 1440,
+    "url": "/reset-password/not-a-real-token",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 1440,
+    "url": "/",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 1440,
+    "url": "/?q=zzzz&upcoming=1",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 1440,
+    "url": "/",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 1440,
+    "url": "/admin",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 1440,
+    "url": "/admin#trainings",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 1440,
+    "url": "/admin#members",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 1440,
+    "url": "/admin#bookings",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 1440,
+    "url": "/admin#payments",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 1440,
+    "url": "/stats",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 1440,
+    "url": "/admin/audit",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 1440,
+    "url": "/admin/audit?q=zzzz",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 1440,
+    "url": "http://127.0.0.1:8011/nope-404",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 390,
+    "url": "/login",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 390,
+    "url": "/register",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 390,
+    "url": "/forgot-password",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 390,
+    "url": "/reset-password/not-a-real-token",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 390,
+    "url": "/",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 390,
+    "url": "/?q=zzzz&upcoming=1",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 390,
+    "url": "/",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 390,
+    "url": "/admin",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 390,
+    "url": "/admin#trainings",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 390,
+    "url": "/admin#members",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 390,
+    "url": "/admin#bookings",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 390,
+    "url": "/admin#payments",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 390,
+    "url": "/stats",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 390,
+    "url": "/admin/audit",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 390,
+    "url": "/admin/audit?q=zzzz",
+    "violations": []
+  },
+  {
+    "scheme": "light",
+    "width": 390,
+    "url": "http://127.0.0.1:8011/nope-404",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 1440,
+    "url": "/login",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 1440,
+    "url": "/register",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 1440,
+    "url": "/forgot-password",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 1440,
+    "url": "/reset-password/not-a-real-token",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 1440,
+    "url": "/",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 1440,
+    "url": "/?q=zzzz&upcoming=1",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 1440,
+    "url": "/",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 1440,
+    "url": "/admin",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 1440,
+    "url": "/admin#trainings",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 1440,
+    "url": "/admin#members",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 1440,
+    "url": "/admin#bookings",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 1440,
+    "url": "/admin#payments",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 1440,
+    "url": "/stats",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 1440,
+    "url": "/admin/audit",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 1440,
+    "url": "/admin/audit?q=zzzz",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 1440,
+    "url": "http://127.0.0.1:8011/nope-404",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 390,
+    "url": "/login",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 390,
+    "url": "/register",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 390,
+    "url": "/forgot-password",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 390,
+    "url": "/reset-password/not-a-real-token",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 390,
+    "url": "/",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 390,
+    "url": "/?q=zzzz&upcoming=1",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 390,
+    "url": "/",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 390,
+    "url": "/admin",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 390,
+    "url": "/admin#trainings",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 390,
+    "url": "/admin#members",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 390,
+    "url": "/admin#bookings",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 390,
+    "url": "/admin#payments",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 390,
+    "url": "/stats",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 390,
+    "url": "/admin/audit",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 390,
+    "url": "/admin/audit?q=zzzz",
+    "violations": []
+  },
+  {
+    "scheme": "dark",
+    "width": 390,
+    "url": "http://127.0.0.1:8011/nope-404",
+    "violations": []
+  }
+]

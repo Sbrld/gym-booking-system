@@ -1,34 +1,90 @@
 {% extends "base.html" %}
-{% block title %}Stats{% endblock %}
+{% block title %}Statistics{% endblock %}
 {% block content %}
-<h2>Statistics</h2>
-<p class="muted">Every number below comes from a database query (JOIN + GROUP BY) on the live database.</p>
-<div class="cards">
-  <div class="card"><div class="card-title">Members</div><div class="card-value">{{ totals.members }}</div></div>
-  <div class="card"><div class="card-title">Trainings</div><div class="card-value">{{ totals.sessions }}</div></div>
-  <div class="card"><div class="card-title">Confirmed bookings</div><div class="card-value">{{ totals.bookings }}</div></div>
-  <div class="card"><div class="card-title">Average training fill</div><div class="card-value">{{ totals.avg_load }}%</div></div>
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Admin</p>
+    <h1 class="title">Statistics</h1>
+    <p class="lede">What fills up, who trains the most people and who has never booked. Every number is a live query (JOIN + GROUP BY) on the database.</p>
+  </div>
 </div>
-<h3>Fullest trainings (top 12)</h3>
-<div class="table-wrap"><table>
-  <tr><th>Training</th><th>Trainer</th><th>Date</th><th>Booked</th><th style="width:30%">Fill</th></tr>
-  {% for s in sessions %}
-  <tr><td>{{ s.title }}</td><td>{{ s.trainer }}</td><td class="mono">{{ s.session_date|date:"Y-m-d" }} {{ s.start_time|time:"H:i" }}</td>
-      <td class="mono">{{ s.taken }} / {{ s.capacity }}</td>
-      <td><div class="progress-track" style="margin:0 0 3px"><div class="progress-fill {{ s.fill }}" style="width:{{ s.bar }}%"></div></div>
-          <span class="muted">{{ s.pct }}%</span></td></tr>
-  {% empty %}<tr><td colspan="5" class="empty">No trainings.</td></tr>{% endfor %}
-</table></div>
-<h3>Trainers</h3>
-<div class="table-wrap"><table>
-  <tr><th>Trainer</th><th>Trainings</th><th>Bookings</th></tr>
-  {% for t in trainers %}<tr><td>{{ t.trainer }}</td><td>{{ t.sessions }}</td><td>{{ t.bookings }}</td></tr>{% endfor %}
-</table></div>
-<h3>Members with no bookings</h3>
-<div class="table-wrap"><table>
-  <tr><th>Name</th><th>Email</th><th>Membership</th></tr>
-  {% for m in idle_members %}<tr><td>{{ m.name }}</td><td>{{ m.email }}</td>
-      <td><span class="badge {% if m.membership_status != 'active' %}red{% endif %}">{{ m.membership_status }}</span></td></tr>
-  {% empty %}<tr><td colspan="3" class="empty">Every member has at least one booking.</td></tr>{% endfor %}
-</table></div>
+
+<div class="figures">
+  <div class="figure"><p class="figure-label">Members</p><p class="figure-value num">{{ totals.members|floatformat:"g" }}</p></div>
+  <div class="figure"><p class="figure-label">Trainings</p><p class="figure-value num">{{ totals.sessions }}</p></div>
+  <div class="figure"><p class="figure-label">Confirmed bookings</p><p class="figure-value num">{{ totals.bookings|floatformat:"g" }}</p></div>
+  <div class="figure"><p class="figure-label">Average fill</p><p class="figure-value num">{{ totals.avg_load }}%</p><div class="meter figure-meter" aria-hidden="true"><span style="width:{{ totals.avg_load }}%"></span></div></div>
+</div>
+
+<div class="stats-grid">
+  <section class="section" aria-labelledby="fullest-title">
+    <div class="section-head">
+      <h2 class="section-title" id="fullest-title">Fullest trainings</h2>
+      <span class="section-meta">top {{ sessions|length }}</span>
+    </div>
+    {% if sessions %}
+    <ol class="rank">
+      {% for s in sessions %}
+      <li>
+        <span class="rank-n num">{{ forloop.counter }}</span>
+        <div class="rank-main">
+          <span class="rank-title">{{ s.title }}</span>
+          <span class="rank-meta">{{ s.trainer }} · {{ s.session_date|date:"D j M" }}, <span class="num">{{ s.start_time|time:"H:i" }}</span></span>
+        </div>
+        <div class="rank-bar">
+          <div class="meter bar-ink" aria-hidden="true"><span style="width:{{ s.bar }}%"></span></div>
+          <span class="rank-val num"><strong>{{ s.pct }}%</strong> <span class="muted">{{ s.taken }}/{{ s.capacity }}</span></span>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <div class="empty"><p class="empty-title">No trainings.</p><p>Statistics appear after the first training is created.</p></div>
+    {% endif %}
+  </section>
+
+  <section class="section" aria-labelledby="trainers-title">
+    <div class="section-head">
+      <h2 class="section-title" id="trainers-title">Trainers</h2>
+      <span class="section-meta">by confirmed bookings</span>
+    </div>
+    {% if trainers %}
+    <ul class="hbars">
+      {% with top=trainers.0.bookings %}
+      {% for t in trainers %}
+      <li>
+        <div class="hbar-label"><span class="strong">{{ t.trainer }}</span><span class="muted">{{ t.sessions }} training{{ t.sessions|pluralize }}</span></div>
+        <div class="hbar-track"><span class="hbar-fill" style="width:{% if top %}{% widthratio t.bookings top 100 %}{% else %}0{% endif %}%"></span></div>
+        <span class="hbar-val num">{{ t.bookings }}</span>
+      </li>
+      {% endfor %}
+      {% endwith %}
+    </ul>
+    {% else %}
+    <div class="empty"><p class="empty-title">No trainers yet.</p></div>
+    {% endif %}
+  </section>
+</div>
+
+<section class="section" aria-labelledby="idle-title">
+  <div class="section-head">
+    <h2 class="section-title" id="idle-title">Members with no bookings</h2>
+    <span class="section-meta">{{ idle_members|length }} member{{ idle_members|length|pluralize }}</span>
+  </div>
+  {% if idle_members %}
+  <div class="table-wrap table-stack">
+    <table class="table">
+      <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Membership</th></tr></thead>
+      <tbody>
+      {% for m in idle_members %}
+      <tr><td class="cell-main">{{ m.name }}</td><td data-label="Email">{{ m.email }}</td>
+          <td data-label="Membership"><span class="badge {% if m.membership_status != 'active' %}red{% endif %}">{{ m.membership_status }}</span></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><p class="empty-title">Every member has at least one booking.</p></div>
+  {% endif %}
+</section>
 {% endblock %}
