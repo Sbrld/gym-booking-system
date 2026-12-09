@@ -15,7 +15,7 @@
   <svg class="icon icon-lg" aria-hidden="true"><use href="{% if total and passed == total %}#i-check-circle{% else %}#i-alert{% endif %}"/></svg>
   <div>
     <p class="strong">{% if not total %}No test results could be read.{% elif passed == total %}All {{ total }} tests pass.{% else %}{{ total|add:"0" }} tests ran, some failed.{% endif %}</p>
-    <p class="mono small muted">{{ summary }}</p>
+    {% if not total or passed != total %}<p class="mono small muted">{{ summary }}</p>{% else %}<p class="small muted">{{ groups|length }} test classes · real database untouched</p>{% endif %}
   </div>
   {% if total %}<div class="tests-ratio" aria-hidden="true"><span style="width:{% widthratio passed total 100 %}%"></span></div>{% endif %}
 </div>

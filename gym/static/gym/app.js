@@ -77,9 +77,25 @@
   });
 
   /* ---- confirmation for destructive buttons ---- */
+  // The text may hold {placeholders} filled from the button's table row, so long tables do not
+  // repeat a full sentence per row. A button can also inherit data-confirm from its form="" target.
+  var confirmText = function (btn) {
+    var text = btn.dataset.confirm || (btn.form && btn.form.dataset.confirm);
+    if (!text) return null;
+    var row = btn.closest("tr");
+    if (!row) return text;
+    var cell = function (i) { var c = row.cells[i]; return c ? (c.firstChild && c.firstChild.nodeType === 3 ? c.firstChild.textContent : c.textContent).trim() : ""; };
+    var input = function (n) { var i = row.querySelector("input[name='" + n + "']"); return i ? i.value : ""; };
+    return text.replace(/\{(\w+)\}/g, function (_, k) {
+      return ({ name: cell(0), what: cell(1), when: cell(2), title: input("title"), date: input("session_date"),
+        time: input("start_time"), taken: btn.dataset.taken || "" })[k] || "";
+    });
+  };
   document.addEventListener("click", function (e) {
-    var el = e.target.closest("[data-confirm]");
-    if (el && !window.confirm(el.dataset.confirm)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    var el = e.target.closest("[data-confirm], button[form]");
+    if (!el) return;
+    var text = confirmText(el);
+    if (text && !window.confirm(text)) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
 
   /* ---- no double submits: mark the pressed button busy ---- */
@@ -209,6 +225,8 @@
     window.addEventListener("hashchange", fromHash);
     fromHash();
     tabs.classList.add("is-enhanced");
+    var box = $("[data-tab-panels]");
+    if (box) box.classList.add("is-ready");
   });
 
   /* ---- jump links on the member page: highlight the section in view ---- */
@@ -231,6 +249,7 @@
   $$("[data-filter-table]").forEach(function (input) {
     var table = document.getElementById(input.dataset.filterTable);
     if (!table) return;
+    table.classList.add("is-paged");
     var rows = $$("tbody tr[data-row]", table);
     var pageSize = parseInt(input.dataset.pageSize || "0", 10) || Infinity;
     var limit = pageSize;

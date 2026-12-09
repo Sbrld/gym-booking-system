@@ -198,6 +198,7 @@ html {
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--header-h) + var(--s-4));
   scrollbar-color: var(--line-strong) transparent;
+  scrollbar-gutter: stable;
 }
 body {
   margin: 0;
@@ -741,6 +742,7 @@ details[open] > summary .chev { transform: rotate(90deg); }
   .auth { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: clamp(48px, 8vw, 120px); padding-top: var(--s-8); }
 }
 .auth-main { max-width: 440px; width: 100%; }
+@media (min-width: 600px) and (max-width: 959px) { .auth { justify-items: center; } .page-auth main { padding-top: var(--s-16); } }
 .auth-main .lede { margin-bottom: var(--s-8); }
 .auth-form { display: flex; flex-direction: column; }
 .auth-submit { margin-top: var(--s-6); min-height: 44px; }
@@ -796,7 +798,7 @@ details[open] > summary .chev { transform: rotate(90deg); }
    Admin
    ===================================================================== */
 .tab-panel:focus { outline: none; }
-[data-tabs].is-enhanced ~ .tab-panel.section { margin-top: 0; }
+.tab-panels.is-ready > .tab-panel.section { margin-top: 0; }
 .admin-overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-12); }
 @media (min-width: 1080px) { .admin-overview { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; } }
 .admin-overview .section { margin-top: var(--s-12); }
@@ -948,3 +950,15 @@ tr.is-dirty .btn-save { --_bg: var(--btn-bg); --_fg: var(--btn-fg); --_bd: trans
 .mobile-only { display: none; }
 @media (max-width: 640px) { .mobile-only { display: inline; } }
 @media (max-width: 480px) { .tabs a { padding-left: var(--s-2); padding-right: var(--s-2); } .tabs a[aria-current="true"]::after { left: var(--s-2); right: var(--s-2); } }
+
+/* ---------- long admin tables: hide what JS will page/tab away before the first paint ---------- */
+.js [data-tab-panels]:not(.is-ready) > .tab-panel:not(:first-of-type) { display: none; }
+.js table[data-paged="25"]:not(.is-paged) tbody tr:nth-child(n+26),
+.js table[data-paged="50"]:not(.is-paged) tbody tr:nth-child(n+51) { display: none; }
+.table td.cell-main small { display: block; font-size: var(--t-sm); color: var(--text-3); font-weight: 400; }
+.table-bookings td:nth-child(3), .table-bookings td:nth-child(4) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.table-bookings td:nth-child(4) { color: var(--text-3); }
+@media (max-width: 640px) {
+  .table-stack.compact .table td[data-label="Booked"]::before { content: "booked "; color: inherit; font-size: inherit; }
+  .table-stack.compact .table td.cell-main small { display: inline; margin-left: 6px; }
+}

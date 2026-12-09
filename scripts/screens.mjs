@@ -91,7 +91,8 @@ const SHOTS = [
   { name: "admin-bookings", role: ADMIN, run: (p) => p.goto(`${BASE}/admin#bookings`) },
   { name: "admin-payments", role: ADMIN, run: (p) => p.goto(`${BASE}/admin#payments`) },
   { name: "admin-menu-open", role: ADMIN, widths: [390], full: false, run: async (p) => {
-      await p.goto(`${BASE}/admin`);
+      await p.goto(`${BASE}/stats`);
+      await p.evaluate(() => window.scrollTo(0, 0));
       await p.locator("[data-nav-toggle]").click();
       await p.waitForTimeout(400);
   } },
