@@ -8,6 +8,7 @@ from collections import OrderedDict
 
 from django.conf import settings
 from django.contrib import messages
+from django.utils.translation import gettext as _
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
@@ -41,7 +42,7 @@ def admin_required(view):
     @wraps(view)
     def wrapper(request, *args, **kwargs):
         if not request.user.is_admin:
-            messages.error(request, "Access denied.")
+            messages.error(request, _("Access denied."))
             return redirect("index")
         return view(request, *args, **kwargs)
     return wrapper
@@ -55,11 +56,11 @@ def login_view(request):
         if m:
             login(request, m)
             if m.is_admin:
-                log_action(m, "auth.admin_login", m.email, "Admin signed in")
+                log_action(m, "auth.admin_login", m.email, _("Admin signed in"))
             return redirect("index")
-        if err and err.startswith("Too many failed"):
+        if err and err == svc.lockout_message():
             log_action(None, "security.lockout", email.strip().lower(), err)
-        flash(request, False, err or "Wrong email or password.")
+        flash(request, False, err or _("Wrong email or password."))
     return render(request, "login.html")
 
 

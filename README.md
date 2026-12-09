@@ -46,7 +46,7 @@ Main features:
 | Component | Status | Details |
 |---|---|---|
 | 5 or more functions | Works | Register / login, search, book, cancel with refund, balance and payments, admin trainings, admin members, audit log, statistics, occupancy chart |
-| Multi-language | Missing | The interface is English only. TODO: add a language switch |
+| Multi-language | Works | English, Russian and Kazakh. EN / RU / KK switch in the header (cookie, default English); translations are in `locale/` (compiled `.mo` files are committed) |
 | Search | Works | Search by title or trainer, "Upcoming only" filter |
 | Admin panel | Works | `/admin` (trainings, members, payments), `/stats`, `/admin/audit` |
 

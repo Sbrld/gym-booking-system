@@ -1,9 +1,9 @@
-{% load static %}<!doctype html>
+{% load static i18n %}<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Something went wrong · Gym Booking System</title>
+<title>{% trans "Something went wrong · Gym Booking System" %}</title>
 <link rel="icon" href="{% static 'gym/favicon.svg' %}" type="image/svg+xml">
 <link rel="stylesheet" href="{% static 'gym/app.css' %}?v=5">
 </head>
@@ -11,9 +11,9 @@
 <main id="main">
   <div class="wrap error-page">
     <p class="error-code" aria-hidden="true">500</p>
-    <h1 class="title">Something went wrong on our side</h1>
-    <p class="lede">Nothing was charged twice: bookings and payments are saved in one step or not at all. Try again in a moment.</p>
-    <div class="row error-actions"><a class="btn" href="/">Back to the timetable</a></div>
+    <h1 class="title">{% trans "Something went wrong on our side" %}</h1>
+    <p class="lede">{% trans "Nothing was charged twice: bookings and payments are saved in one step or not at all. Try again in a moment." %}</p>
+    <div class="row error-actions"><a class="btn" href="/">{% trans "Back to the timetable" %}</a></div>
   </div>
 </main>
 </body>

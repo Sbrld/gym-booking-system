@@ -1,21 +1,21 @@
-<!-- Iskander: club occupancy card (data from get_club_load(), drawn by static/gym/app.js) -->
+{% load i18n %}<!-- Iskander: club occupancy card (data from get_club_load(), drawn by static/gym/app.js) -->
 <section class="panel occ" aria-labelledby="occ-title" data-occupancy data-now-hour="{% now 'G' %}">
   <div class="occ-head">
     <div>
-      <h2 class="occ-title" id="occ-title">Club occupancy</h2>
-      <p class="occ-now">Right now: <strong>{{ club_load.now_label }}</strong></p>
+      <h2 class="occ-title" id="occ-title">{% trans "Club occupancy" %}</h2>
+      <p class="occ-now">{% trans "Right now:" %} <strong>{{ club_load.now_label }}</strong></p>
     </div>
-    <div class="occ-gauge" role="img" aria-label="Occupancy now: {{ club_load.now_label }}">
+    <div class="occ-gauge" role="img" aria-label="{% blocktrans with label=club_load.now_label %}Occupancy now: {{ label }}{% endblocktrans %}">
       {% for on in club_load.now_segments %}<i{% if on %} class="on"{% endif %}></i>{% endfor %}
     </div>
   </div>
-  <div class="occ-days" role="group" aria-label="Day of the week" data-occ-days></div>
+  <div class="occ-days" role="group" aria-label="{% trans "Day of the week" %}" data-occ-days></div>
   <div class="occ-chart">
     <div class="occ-grid" data-occ-grid></div>
     <div class="occ-axis" data-occ-axis aria-hidden="true"></div>
   </div>
-  <p class="occ-note">Upcoming trainings: <span class="num">{{ occupancy.total_booked|floatformat:"g" }}</span> of <span class="num">{{ occupancy.total_capacity|floatformat:"g" }}</span> places booked.
-    Estimated from confirmed bookings (average per weekday, one training = 1 hour); a full column means {{ club_load.capacity }} people in the club.</p>
-  <noscript><p class="occ-note">Turn on JavaScript to see the chart by hour.</p></noscript>
+  <p class="occ-note">{% trans "Upcoming trainings:" %} <span class="num">{{ occupancy.total_booked|floatformat:"g" }}</span> {% trans "of" %} <span class="num">{{ occupancy.total_capacity|floatformat:"g" }}</span> {% trans "places booked." %}
+    {% blocktrans with cap=club_load.capacity %}Estimated from confirmed bookings (average per weekday, one training = 1 hour); a full column means {{ cap }} people in the club.{% endblocktrans %}</p>
+  <noscript><p class="occ-note">{% trans "Turn on JavaScript to see the chart by hour." %}</p></noscript>
 </section>
 {{ club_load|json_script:"club-load-data" }}

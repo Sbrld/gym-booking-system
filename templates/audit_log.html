@@ -1,27 +1,28 @@
 {% extends "base.html" %}
-{% block title %}Audit log{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Audit log" %}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div>
-    <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>Admin · append-only</p>
-    <h1 class="title">Audit log</h1>
-    <p class="lede">Every admin action is recorded here. Rows cannot be edited or deleted: the database blocks it.</p>
+    <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>{% trans "Admin · append-only" %}</p>
+    <h1 class="title">{% trans "Audit log" %}</h1>
+    <p class="lede">{% trans "Every admin action is recorded here. Rows cannot be edited or deleted: the database blocks it." %}</p>
   </div>
-  <a class="btn btn-secondary" href="{% url 'admin_export_audit' %}" download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Export CSV</a>
+  <a class="btn btn-secondary" href="{% url 'admin_export_audit' %}" download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>{% trans "Export CSV" %}</a>
 </div>
 
 <div class="figures">
-  <div class="figure"><p class="figure-label">Events recorded</p><p class="figure-value num">{{ summary.total|floatformat:"g" }}</p></div>
-  <div class="figure"><p class="figure-label">Last 24 hours</p><p class="figure-value num">{{ summary.last_24h }}</p></div>
-  <div class="figure"><p class="figure-label">Most active</p>
+  <div class="figure"><p class="figure-label">{% trans "Events recorded" %}</p><p class="figure-value num">{{ summary.total|floatformat:"g" }}</p></div>
+  <div class="figure"><p class="figure-label">{% trans "Last 24 hours" %}</p><p class="figure-value num">{{ summary.last_24h }}</p></div>
+  <div class="figure"><p class="figure-label">{% trans "Most active" %}</p>
     <p class="figure-value">{% if summary.top_actor %}{{ summary.top_actor.actor_name }}{% else %}—{% endif %}</p>
-    <p class="figure-note">{% if summary.top_actor %}{{ summary.top_actor.n }} event{{ summary.top_actor.n|pluralize }}{% else %}no events yet{% endif %}</p></div>
+    <p class="figure-note">{% if summary.top_actor %}{% blocktrans count n=summary.top_actor.n %}{{ n }} event{% plural %}{{ n }} events{% endblocktrans %}{% else %}{% trans "no events yet" %}{% endif %}</p></div>
 </div>
 
-<section class="section audit-filters" aria-label="Filters">
+<section class="section audit-filters" aria-label="{% trans "Filters" %}">
   {% if summary.by_kind %}
-  <nav class="kind-chips" aria-label="By type">
-    <a class="kind-chip" href="{% url 'audit_log' %}"{% if not kind %} aria-current="true"{% endif %}>All <span class="num">{{ summary.total }}</span></a>
+  <nav class="kind-chips" aria-label="{% trans "By type" %}">
+    <a class="kind-chip" href="{% url 'audit_log' %}"{% if not kind %} aria-current="true"{% endif %}>{% trans "All" %} <span class="num">{{ summary.total }}</span></a>
     {% for k in summary.by_kind %}
     <a class="kind-chip" href="?type={{ k.kind }}"{% if k.kind == kind %} aria-current="true"{% endif %}>{{ k.label }} <span class="num">{{ k.n }}</span></a>
     {% endfor %}
@@ -29,45 +30,45 @@
   {% endif %}
   <form method="get" action="{% url 'audit_log' %}" class="toolbar audit-form" role="search">
     <div>
-      <label class="sr-only" for="a-type">Type of action</label>
+      <label class="sr-only" for="a-type">{% trans "Type of action" %}</label>
       <select class="select" id="a-type" name="type">
-        <option value="">All actions</option>
+        <option value="">{% trans "All actions" %}</option>
         {% for key, label in kinds %}<option value="{{ key }}"{% if key == kind %} selected{% endif %}>{{ label }}</option>{% endfor %}
       </select>
     </div>
     <div class="grow input-icon">
       <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-      <label class="sr-only" for="a-q">Search admin, object or details</label>
-      <input class="input" id="a-q" type="search" name="q" placeholder="Search admin, object or details" value="{{ q }}">
+      <label class="sr-only" for="a-q">{% trans "Search admin, object or details" %}</label>
+      <input class="input" id="a-q" type="search" name="q" placeholder="{% trans "Search admin, object or details" %}" value="{{ q }}">
     </div>
     <div>
-      <label class="sr-only" for="a-limit">How many rows</label>
+      <label class="sr-only" for="a-limit">{% trans "How many rows" %}</label>
       <select class="select" id="a-limit" name="limit">
-        {% for n in limit_options %}<option value="{{ n }}"{% if n == limit %} selected{% endif %}>Show {{ n }}</option>{% endfor %}
+        {% for n in limit_options %}<option value="{{ n }}"{% if n == limit %} selected{% endif %}>{% blocktrans %}Show {{ n }}{% endblocktrans %}</option>{% endfor %}
       </select>
     </div>
-    <button class="btn" type="submit">Filter</button>
-    {% if q or kind or limit != 100 %}<a class="btn btn-ghost" href="{% url 'audit_log' %}">Reset</a>{% endif %}
+    <button class="btn" type="submit">{% trans "Filter" %}</button>
+    {% if q or kind or limit != 100 %}<a class="btn btn-ghost" href="{% url 'audit_log' %}">{% trans "Reset" %}</a>{% endif %}
   </form>
 </section>
 
 <div class="table-wrap table-stack audit-table">
   <table class="table">
-    <thead><tr><th scope="col">When</th><th scope="col">Admin</th><th scope="col">Action</th><th scope="col">Object</th><th scope="col">Details</th></tr></thead>
+    <thead><tr><th scope="col">{% trans "When" %}</th><th scope="col">{% trans "Admin" %}</th><th scope="col">{% trans "Action" %}</th><th scope="col">{% trans "Object" %}</th><th scope="col">{% trans "Details" %}</th></tr></thead>
     <tbody>
     {% for e in entries %}
     <tr>
       <td class="cell-main nowrap"><time datetime="{{ e.created_at|date:'c' }}">{{ e.created_at|date:"j M Y, H:i:s" }}</time></td>
-      <td data-label="Admin">{{ e.actor_name }}</td>
-      <td data-label="Action"><span class="badge {{ e.badge }}">{{ e.label }}</span></td>
-      <td data-label="Object">{{ e.target }}</td>
-      <td data-label="Details" class="muted">{{ e.details }}</td>
+      <td data-label="{% trans "Admin" %}">{{ e.actor_name }}</td>
+      <td data-label="{% trans "Action" %}"><span class="badge {{ e.badge }}">{{ e.label }}</span></td>
+      <td data-label="{% trans "Object" %}">{{ e.target }}</td>
+      <td data-label="{% trans "Details" %}" class="muted">{{ e.details }}</td>
     </tr>
     {% empty %}
-    <tr><td colspan="5" class="table-empty">No events match{% if q %} “{{ q }}”{% endif %}. Admin actions will appear here.</td></tr>
+    <tr><td colspan="5" class="table-empty">{% if q %}{% blocktrans %}No events match “{{ q }}”. Admin actions will appear here.{% endblocktrans %}{% else %}{% trans "No events match. Admin actions will appear here." %}{% endif %}</td></tr>
     {% endfor %}
     </tbody>
   </table>
 </div>
-<p class="muted small table-note">Showing {{ entries|length }} newest matching event{{ entries|length|pluralize }}.</p>
+<p class="muted small table-note">{% blocktrans count n=entries|length %}Showing {{ n }} newest matching event.{% plural %}Showing {{ n }} newest matching events.{% endblocktrans %}</p>
 {% endblock %}

@@ -1,6 +1,15 @@
 /* Gym Booking System — small progressive enhancements. Every page works without this file. */
 (function () {
   "use strict";
+  // Translations for the texts built in JavaScript: a {english: translated} map that the
+  // server renders into <script id="js-i18n"> (see templates/base.html). English is the fallback.
+  var I18N = {};
+  try { I18N = JSON.parse(document.getElementById("js-i18n").textContent) || {}; } catch (err) { I18N = {}; }
+  var tr = function (s, vars) {
+    var out = I18N[s] || s;
+    if (vars) Object.keys(vars).forEach(function (k) { out = out.split("%(" + k + ")s").join(vars[k]); });
+    return out;
+  };
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
 
@@ -35,7 +44,7 @@
       var show = input.type === "password";
       input.type = show ? "text" : "password";
       btn.setAttribute("aria-pressed", String(show));
-      btn.textContent = show ? "Hide" : "Show";
+      btn.textContent = show ? tr("Hide") : tr("Show");
     });
   });
 
@@ -59,8 +68,8 @@
     btn.addEventListener("click", function () {
       var label = btn.querySelector("span");
       navigator.clipboard.writeText(document.getElementById(btn.dataset.copy).textContent.trim()).then(function () {
-        label.textContent = "Copied";
-        setTimeout(function () { label.textContent = "Copy link"; }, 1600);
+        label.textContent = tr("Copied");
+        setTimeout(function () { label.textContent = tr("Copy link"); }, 1600);
       });
     });
   });
@@ -156,7 +165,7 @@
       var bar = document.createElement("div");
       bar.className = "page-busy";
       bar.setAttribute("role", "status");
-      bar.innerHTML = '<span class="page-busy-bar"></span><span class="page-busy-text">Running the test suite — this takes about a minute…</span>';
+      bar.innerHTML = '<span class="page-busy-bar"></span><span class="page-busy-text">' + tr("Running the test suite — this takes about a minute…") + '</span>';
       document.body.appendChild(bar);
     });
   });
@@ -166,7 +175,7 @@
   var dataEl = document.getElementById("club-load-data");
   if (occ && dataEl) {
     var D = JSON.parse(dataEl.textContent);
-    var DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    var DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map(function (d) { return t(d); });
     var days = $("[data-occ-days]", occ), grid = $("[data-occ-grid]", occ), axis = $("[data-occ-axis]", occ);
     var nowHour = parseInt(occ.dataset.nowHour, 10);
     var current = D.today;
@@ -179,7 +188,7 @@
         var col = document.createElement("div");
         col.className = "occ-col l" + (lvl >= 7 ? 3 : lvl >= 4 ? 2 : lvl > 0 ? 1 : 0) + (current === D.today && h === nowHour ? " is-now" : "");
         var people = D.people[current][i];
-        var text = DAYS[current] + " " + pad(h) + ": " + D.labels[current][i] + (people ? ", about " + people + " of " + D.capacity + " people" : "");
+        var text = DAYS[current] + " " + pad(h) + ": " + D.labels[current][i] + (people ? ", " + tr("about %(n)s of %(c)s people", { n: people, c: D.capacity }) : "");
         col.setAttribute("role", "img");
         col.setAttribute("aria-label", text);
         col.title = text;
@@ -197,7 +206,7 @@
       b.type = "button";
       b.className = "occ-day";
       b.textContent = name.slice(0, 3);
-      if (d === D.today) { var t = document.createElement("span"); t.className = "sr-only"; t.textContent = " (today)"; b.appendChild(t); }
+      if (d === D.today) { var t = document.createElement("span"); t.className = "sr-only"; t.textContent = " " + tr("(today)"); b.appendChild(t); }
       b.title = name;
       if (d === D.today) b.classList.add("is-today");
       b.addEventListener("click", function () { current = d; draw(); });
@@ -291,10 +300,10 @@
         r.hidden = !visible;
       });
       if (empty) empty.hidden = matched !== 0;
-      if (counter) counter.textContent = (q ? matched + " of " + rows.length + " match" : rows.length + " total") + (shown < matched ? " · showing " + shown : "");
+      if (counter) counter.textContent = (q ? tr("%(m)s of %(n)s match", { m: matched, n: rows.length }) : tr("%(n)s total", { n: rows.length })) + (shown < matched ? " · " + tr("showing %(n)s", { n: shown }) : "");
       if (more) {
         more.hidden = shown >= matched;
-        more.textContent = "Show " + Math.min(pageSize, matched - shown) + " more";
+        more.textContent = tr("Show %(n)s more", { n: Math.min(pageSize, matched - shown) });
         var foot = more.closest("[data-auto-foot]");
         if (foot) foot.hidden = more.hidden;
       }

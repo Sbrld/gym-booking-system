@@ -1,21 +1,21 @@
 {% extends "base.html" %}
-{% block title %}Tests{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Tests" %}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div>
-    <p class="eyebrow">Admin · test suite</p>
-    <h1 class="title tests-title">Tests: {{ passed }} / {{ total }} passed</h1>
-    <p class="lede">This page runs <code>python manage.py test</code> in a separate process. The tests use their own temporary
-      in-memory database; the real <code>gym.db</code> is not changed.</p>
+    <p class="eyebrow">{% trans "Admin · test suite" %}</p>
+    <h1 class="title tests-title">{% blocktrans with p=passed t=total %}Tests: {{ p }} / {{ t }} passed{% endblocktrans %}</h1>
+    <p class="lede">{% blocktrans %}This page runs <code>python manage.py test</code> in a separate process. The tests use their own temporary in-memory database; the real <code>gym.db</code> is not changed.{% endblocktrans %}</p>
   </div>
-  <a class="btn btn-secondary" href="{% url 'tests' %}" data-slow-link>Run again</a>
+  <a class="btn btn-secondary" href="{% url 'tests' %}" data-slow-link>{% trans "Run again" %}</a>
 </div>
 
 <div class="tests-status{% if total and passed == total %} is-ok{% else %} is-bad{% endif %}" role="status">
   <svg class="icon icon-lg" aria-hidden="true"><use href="{% if total and passed == total %}#i-check-circle{% else %}#i-alert{% endif %}"/></svg>
   <div>
-    <p class="strong">{% if not total %}No test results could be read.{% elif passed == total %}All {{ total }} tests pass.{% else %}{{ total|add:"0" }} tests ran, some failed.{% endif %}</p>
-    {% if not total or passed != total %}<p class="mono small muted">{{ summary }}</p>{% else %}<p class="small muted">{{ groups|length }} test classes · real database untouched</p>{% endif %}
+    <p class="strong">{% if not total %}{% trans "No test results could be read." %}{% elif passed == total %}{% blocktrans with t=total %}All {{ t }} tests pass.{% endblocktrans %}{% else %}{% blocktrans with t=total %}{{ t }} tests ran, some failed.{% endblocktrans %}{% endif %}</p>
+    {% if not total or passed != total %}<p class="mono small muted">{{ summary }}</p>{% else %}<p class="small muted">{% blocktrans with g=groups|length %}{{ g }} test classes · real database untouched{% endblocktrans %}</p>{% endif %}
   </div>
   {% if total %}<div class="tests-ratio" aria-hidden="true"><span style="width:{% widthratio passed total 100 %}%"></span></div>{% endif %}
 </div>
@@ -36,7 +36,7 @@
           <span class="test-name mono">{{ r.name }}</span>
           {% if r.doc %}<span class="test-doc">{{ r.doc }}</span>{% endif %}
         </div>
-        <span class="test-result">{% if r.ok %}<span class="sr-only">PASS</span>{% else %}{{ r.result }}{% endif %}</span>
+        <span class="test-result">{% if r.ok %}<span class="sr-only">{% trans "PASS" %}</span>{% else %}{{ r.result }}{% endif %}</span>
       </li>
       {% endfor %}
     </ol>
@@ -45,7 +45,7 @@
 </div>
 {% if failed_output %}
 <section class="section" aria-labelledby="raw-title">
-  <h2 class="section-title" id="raw-title">Raw output</h2>
+  <h2 class="section-title" id="raw-title">{% trans "Raw output" %}</h2>
   <pre class="raw-output">{{ failed_output }}</pre>
 </section>
 {% endif %}

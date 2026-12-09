@@ -1,26 +1,27 @@
 {% extends "base.html" %}
-{% block title %}Statistics{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Statistics" %}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div>
-    <p class="eyebrow">Admin</p>
-    <h1 class="title">Statistics</h1>
-    <p class="lede">What fills up, who trains the most people and who has never booked. Every number is a live query (JOIN + GROUP BY) on the database.</p>
+    <p class="eyebrow">{% trans "Admin" %}</p>
+    <h1 class="title">{% trans "Statistics" %}</h1>
+    <p class="lede">{% trans "What fills up, who trains the most people and who has never booked. Every number is a live query (JOIN + GROUP BY) on the database." %}</p>
   </div>
 </div>
 
 <div class="figures">
-  <div class="figure"><p class="figure-label">Members</p><p class="figure-value num">{{ totals.members|floatformat:"g" }}</p></div>
-  <div class="figure"><p class="figure-label">Trainings</p><p class="figure-value num">{{ totals.sessions }}</p></div>
-  <div class="figure"><p class="figure-label">Confirmed bookings</p><p class="figure-value num">{{ totals.bookings|floatformat:"g" }}</p></div>
-  <div class="figure"><p class="figure-label">Average fill</p><p class="figure-value num">{{ totals.avg_load }}%</p><div class="meter figure-meter" aria-hidden="true"><span style="width:{{ totals.avg_load }}%"></span></div></div>
+  <div class="figure"><p class="figure-label">{% trans "Members" %}</p><p class="figure-value num">{{ totals.members|floatformat:"g" }}</p></div>
+  <div class="figure"><p class="figure-label">{% trans "Trainings" %}</p><p class="figure-value num">{{ totals.sessions }}</p></div>
+  <div class="figure"><p class="figure-label">{% trans "Confirmed bookings" %}</p><p class="figure-value num">{{ totals.bookings|floatformat:"g" }}</p></div>
+  <div class="figure"><p class="figure-label">{% trans "Average fill" %}</p><p class="figure-value num">{{ totals.avg_load }}%</p><div class="meter figure-meter" aria-hidden="true"><span style="width:{{ totals.avg_load }}%"></span></div></div>
 </div>
 
 <div class="stats-grid">
   <section class="section" aria-labelledby="fullest-title">
     <div class="section-head">
-      <h2 class="section-title" id="fullest-title">Fullest trainings</h2>
-      <span class="section-meta">top {{ sessions|length }}</span>
+      <h2 class="section-title" id="fullest-title">{% trans "Fullest trainings" %}</h2>
+      <span class="section-meta">{% blocktrans with n=sessions|length %}top {{ n }}{% endblocktrans %}</span>
     </div>
     {% if sessions %}
     <ol class="rank">
@@ -39,21 +40,21 @@
       {% endfor %}
     </ol>
     {% else %}
-    <div class="empty"><p class="empty-title">No trainings.</p><p>Statistics appear after the first training is created.</p></div>
+    <div class="empty"><p class="empty-title">{% trans "No trainings." %}</p><p>{% trans "Statistics appear after the first training is created." %}</p></div>
     {% endif %}
   </section>
 
   <section class="section" aria-labelledby="trainers-title">
     <div class="section-head">
-      <h2 class="section-title" id="trainers-title">Trainers</h2>
-      <span class="section-meta">by confirmed bookings</span>
+      <h2 class="section-title" id="trainers-title">{% trans "Trainers" %}</h2>
+      <span class="section-meta">{% trans "by confirmed bookings" %}</span>
     </div>
     {% if trainers %}
     <ul class="hbars">
       {% with top=trainers.0.bookings %}
       {% for t in trainers %}
       <li>
-        <div class="hbar-label"><span class="strong">{{ t.trainer }}</span><span class="muted">{{ t.sessions }} training{{ t.sessions|pluralize }}</span></div>
+        <div class="hbar-label"><span class="strong">{{ t.trainer }}</span><span class="muted">{% blocktrans count n=t.sessions %}{{ n }} training{% plural %}{{ n }} trainings{% endblocktrans %}</span></div>
         <div class="hbar-track"><span class="hbar-fill" style="width:{% if top %}{% widthratio t.bookings top 100 %}{% else %}0{% endif %}%"></span></div>
         <span class="hbar-val num">{{ t.bookings }}</span>
       </li>
@@ -61,30 +62,30 @@
       {% endwith %}
     </ul>
     {% else %}
-    <div class="empty"><p class="empty-title">No trainers yet.</p></div>
+    <div class="empty"><p class="empty-title">{% trans "No trainers yet." %}</p></div>
     {% endif %}
   </section>
 </div>
 
 <section class="section" aria-labelledby="idle-title">
   <div class="section-head">
-    <h2 class="section-title" id="idle-title">Members with no bookings</h2>
-    <span class="section-meta">{{ idle_members|length }} member{{ idle_members|length|pluralize }}</span>
+    <h2 class="section-title" id="idle-title">{% trans "Members with no bookings" %}</h2>
+    <span class="section-meta">{% blocktrans count n=idle_members|length %}{{ n }} member{% plural %}{{ n }} members{% endblocktrans %}</span>
   </div>
   {% if idle_members %}
   <div class="table-wrap table-stack">
     <table class="table">
-      <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Membership</th></tr></thead>
+      <thead><tr><th scope="col">{% trans "Name" %}</th><th scope="col">{% trans "Email" %}</th><th scope="col">{% trans "Membership" %}</th></tr></thead>
       <tbody>
       {% for m in idle_members %}
-      <tr><td class="cell-main">{{ m.name }}</td><td data-label="Email">{{ m.email }}</td>
-          <td data-label="Membership"><span class="badge {% if m.membership_status != 'active' %}red{% endif %}">{{ m.membership_status }}</span></td></tr>
+      <tr><td class="cell-main">{{ m.name }}</td><td data-label="{% trans "Email" %}">{{ m.email }}</td>
+          <td data-label="{% trans "Membership" %}"><span class="badge {% if m.membership_status != 'active' %}red{% endif %}">{% if m.membership_status == 'active' %}{% trans "active" %}{% else %}{% trans "expired" %}{% endif %}</span></td></tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
   {% else %}
-  <div class="empty"><p class="empty-title">Every member has at least one booking.</p></div>
+  <div class="empty"><p class="empty-title">{% trans "Every member has at least one booking." %}</p></div>
   {% endif %}
 </section>
 {% endblock %}

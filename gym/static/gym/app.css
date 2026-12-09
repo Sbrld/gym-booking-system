@@ -1025,3 +1025,13 @@ tr.is-dirty .btn-save { --_bg: var(--btn-bg); --_fg: var(--btn-fg); --_bd: trans
   .table-stack.compact .table td[data-label="Booked"]::before { content: "booked "; color: inherit; font-size: inherit; }
   .table-stack.compact .table td.cell-main small { display: inline; margin-left: 6px; }
 }
+
+/* ---------- language switcher ---------- */
+.lang-switch { display: inline-flex; align-items: center; gap: 2px; margin: 0; padding: 2px; border: 1px solid var(--line); border-radius: var(--r-full); background: var(--surface); }
+.lang-switch button {
+  border: 0; background: transparent; color: var(--text-3); cursor: pointer; font: inherit;
+  font-size: var(--t-xs); font-weight: 600; letter-spacing: 0.04em; line-height: 1; padding: 6px 8px; border-radius: var(--r-full);
+}
+.lang-switch button:hover { color: var(--text); }
+.lang-switch button[aria-current="true"] { background: var(--ink); color: var(--bg); }
+@media (max-width: 420px) { .lang-switch button { padding: 6px 6px; } }

@@ -14,6 +14,8 @@ from django.db import IntegrityError, transaction
 from django.db.models import Case, Count, F, FloatField, Q, Sum, When
 from django.db.models.functions import Cast, Round
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 
 from accounts.models import Member, MembershipStatus, PasswordReset, Role
 from .audit import log_action
@@ -24,6 +26,15 @@ from .constants import (
 from .models import AuditLog, Booking, BookingStatus, Payment, PaymentStatus, TrainingSession
 
 CENT = Decimal("0.01")
+
+
+def _status_word(v):
+    return _("active") if v == "active" else _("expired")
+
+
+def _role_word(v):
+    return _("admin") if v == "admin" else _("member")
+
 _CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
 
@@ -58,7 +69,7 @@ def check_password_strength(password):
     Returns None if the password is fine, otherwise the error message."""
     password = password or ""
     if len(password) < MIN_PASSWORD:
-        return f"Password must be at least {MIN_PASSWORD} characters."
+        return _("Password must be at least %(n)s characters.") % {"n": MIN_PASSWORD}
     if not re.search(r"[A-Za-z]", password):
         return "Password must contain at least one letter."
     if not re.search(r"\d", password):
@@ -66,18 +77,23 @@ def check_password_strength(password):
     return None
 
 
+def lockout_message():
+    return _("Too many failed login attempts. Account locked for "
+             "%(n)s minutes.") % {"n": LOCKOUT_MINUTES}
+
+
 def authenticate_with_status(email, password):
     """5-attempt / 15-minute lockout. Returns (member | None, error_message | None)."""
     norm_email = (email or "").strip().lower()
     m = Member.objects.filter(email=norm_email).first()
     if m is None:
-        return None, "Wrong email or password."
+        return None, _("Wrong email or password.")
 
     now = timezone.now()
     if m.locked_until and m.locked_until > now:
         mins_left = max(1, math.ceil((m.locked_until - now).total_seconds() / 60))
-        return None, (f"Account is locked due to too many failed login attempts. "
-                      f"Try again in {mins_left} minute(s).")
+        return None, _("Account is locked due to too many failed login attempts. "
+                       "Try again in %(n)s minute(s).") % {"n": mins_left}
 
     if m.has_usable_password() and m.check_password(password or ""):
         if m.failed_attempts > 0 or m.locked_until:
@@ -90,10 +106,9 @@ def authenticate_with_status(email, password):
     if m.failed_attempts >= MAX_LOGIN_ATTEMPTS:
         m.locked_until = now + timedelta(minutes=LOCKOUT_MINUTES)
         m.save(update_fields=["failed_attempts", "locked_until"])
-        return None, (f"Too many failed login attempts. Account locked for "
-                      f"{LOCKOUT_MINUTES} minutes.")
+        return None, lockout_message()
     m.save(update_fields=["failed_attempts"])
-    return None, "Wrong email or password."
+    return None, _("Wrong email or password.")
 
 
 def authenticate(email, password):
@@ -105,49 +120,49 @@ def register_member(name, email, password):
     name = (name or "").strip()
     email = (email or "").strip().lower()
     if not name:
-        return False, "Name is required."
+        return False, _("Name is required.")
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-        return False, "Please enter a valid email address."
+        return False, _("Please enter a valid email address.")
     weak = check_password_strength(password)
     if weak:
         return False, weak
     if Member.objects.filter(email=email).exists():
-        return False, "An account with this email already exists."
+        return False, _("An account with this email already exists.")
     try:
         with transaction.atomic():
             Member.objects.create_user(
                 email=email, name=name, password=password,
                 membership_status=MembershipStatus.ACTIVE, balance=DEFAULT_MEMBER_BALANCE)
     except IntegrityError:
-        return False, "An account with this email already exists."
-    return True, "Account created. You can log in now."
+        return False, _("An account with this email already exists.")
+    return True, _("Account created. You can log in now.")
 
 
 def create_password_reset(email):
     """Single-use token valid for 30 minutes. Returns (ok, token | None, message)."""
     norm_email = (email or "").strip().lower()
     if not norm_email:
-        return False, None, "Please enter your email address."
+        return False, None, _("Please enter your email address.")
     m = Member.objects.filter(email=norm_email).first()
     if m is None:
-        return False, None, "If an account with that email exists, a reset link has been generated."
+        return False, None, _("If an account with that email exists, a reset link has been generated.")
     token = secrets.token_urlsafe(32)
     PasswordReset.objects.create(
         token=token, member=m, expires_at=timezone.now() + timedelta(minutes=RESET_TOKEN_MINUTES))
-    return True, token, f"Password reset link generated (valid for {RESET_TOKEN_MINUTES} minutes)."
+    return True, token, _("Password reset link generated (valid for %(n)s minutes).") % {"n": RESET_TOKEN_MINUTES}
 
 
 def validate_reset_token(token):
     """Returns (PasswordReset | None, error_message | None)."""
     if not token:
-        return None, "Invalid password reset link."
+        return None, _("Invalid password reset link.")
     row = PasswordReset.objects.select_related("member").filter(token=token).first()
     if row is None:
-        return None, "Invalid password reset link."
+        return None, _("Invalid password reset link.")
     if row.used:
-        return None, "This password reset link has already been used."
+        return None, _("This password reset link has already been used.")
     if row.expires_at <= timezone.now():
-        return None, "This password reset link has expired. Please request a new one."
+        return None, _("This password reset link has expired. Please request a new one.")
     return row, None
 
 
@@ -162,7 +177,7 @@ def reset_password_with_token(token, new_password):
         # re-check inside the write transaction: a token must not be used twice
         cur = PasswordReset.objects.select_for_update().filter(token=token).first()
         if cur is None or cur.used or cur.expires_at <= timezone.now():
-            return False, "This password reset link is no longer valid."
+            return False, _("This password reset link is no longer valid.")
         member = Member.objects.select_for_update().get(pk=cur.member_id)
         member.set_password(new_password)
         member.failed_attempts = 0
@@ -170,7 +185,7 @@ def reset_password_with_token(token, new_password):
         member.save(update_fields=["password", "failed_attempts", "locked_until"])
         cur.used = True
         cur.save(update_fields=["used"])
-    return True, "Password updated successfully. You can log in now."
+    return True, _("Password updated successfully. You can log in now.")
 
 
 # =====================================================================
@@ -180,27 +195,27 @@ def _check_session_fields(title, trainer, date, time, capacity, price=DEFAULT_SE
     """Returns (fields_dict, None) or (None, error_message)."""
     title, trainer = (title or "").strip(), (trainer or "").strip()
     if not title or not trainer:
-        return None, "Title and trainer are required."
+        return None, _("Title and trainer are required.")
     try:
         d = datetime.strptime(date, "%Y-%m-%d").date()
         t = datetime.strptime(time, "%H:%M").time()
     except (ValueError, TypeError):
-        return None, "Date must be YYYY-MM-DD and time must be HH:MM."
+        return None, _("Date must be YYYY-MM-DD and time must be HH:MM.")
     try:
         cap = int(capacity)
     except (ValueError, TypeError):
-        return None, "Capacity must be a whole number."
+        return None, _("Capacity must be a whole number.")
     if cap <= 0:
-        return None, "Capacity must be greater than 0."
+        return None, _("Capacity must be greater than 0.")
     if cap > 100000:
-        return None, "Capacity is too large."
+        return None, _("Capacity is too large.")
     p = _parse_decimal(price)
     if p is None:
-        return None, "Price must be a valid number."
+        return None, _("Price must be a valid number.")
     if not p.is_finite() or p < 0:
-        return None, "Price must be 0 or greater."
+        return None, _("Price must be 0 or greater.")
     if p > Decimal("100000"):
-        return None, "Price is too large."
+        return None, _("Price is too large.")
     return {"title": title, "trainer": trainer, "session_date": d, "start_time": t,
             "capacity": cap, "price": money(p)}, None
 
@@ -210,33 +225,33 @@ def create_session(title, trainer, date, time, capacity, price=DEFAULT_SESSION_P
     if err:
         return False, err
     TrainingSession.objects.create(**fields)
-    return True, f"Training created: {fields['title']} (${fields['price']:.2f})."
+    return True, _("Training created: %(title)s ($%(price)s).") % {"title": fields["title"], "price": f"{fields['price']:.2f}"}
 
 
 def update_session(session_id, title, trainer, date, time, capacity, price=None):
     existing = TrainingSession.objects.filter(pk=session_id).first()
     if existing is None:
-        return False, "Training not found."
+        return False, _("Training not found.")
     effective_price = existing.price if price in (None, "") else price
     fields, err = _check_session_fields(title, trainer, date, time, capacity, effective_price)
     if err:
         return False, err
     taken = Booking.objects.filter(session=existing, status=BookingStatus.CONFIRMED).count()
     if fields["capacity"] < taken:
-        return False, f"Capacity cannot be lower than the {taken} bookings already confirmed."
+        return False, _("Capacity cannot be lower than the %(n)s bookings already confirmed.") % {"n": taken}
     for key, value in fields.items():
         setattr(existing, key, value)
     existing.save()
-    return True, f"Training updated: {fields['title']}."
+    return True, _("Training updated: %(title)s.") % {"title": fields["title"]}
 
 
 def delete_session(session_id):
     row = TrainingSession.objects.filter(pk=session_id).first()
     if row is None:
-        return False, "Training not found."
+        return False, _("Training not found.")
     title = row.title
     row.delete()  # bookings are removed by ON DELETE CASCADE; payments stay (history)
-    return True, f"Training deleted: {title} (and its bookings)."
+    return True, _("Training deleted: %(title)s (and its bookings).") % {"title": title}
 
 
 def get_all_members():
@@ -246,28 +261,28 @@ def get_all_members():
 def toggle_member_status(target_member_id):
     m = Member.objects.filter(pk=target_member_id).first()
     if m is None:
-        return False, "Member not found."
+        return False, _("Member not found.")
     m.membership_status = (MembershipStatus.EXPIRED if m.membership_status == MembershipStatus.ACTIVE
                            else MembershipStatus.ACTIVE)
     m.save(update_fields=["membership_status"])
-    return True, f"Updated {m.name}'s membership status to {m.membership_status}."
+    return True, _("Updated %(name)s's membership status to %(status)s.") % {"name": m.name, "status": _status_word(m.membership_status)}
 
 
 def toggle_member_role(actor_member_id, target_member_id):
     with transaction.atomic():
         m = Member.objects.filter(pk=target_member_id).first()
         if m is None:
-            return False, "Member not found."
+            return False, _("Member not found.")
         if m.role == Role.ADMIN:
             if Member.objects.filter(role=Role.ADMIN).count() <= 1:
                 if actor_member_id == target_member_id:
-                    return False, "You cannot demote yourself because you are the last admin."
-                return False, "Cannot demote the last admin."
+                    return False, _("You cannot demote yourself because you are the last admin.")
+                return False, _("Cannot demote the last admin.")
             m.role = Role.MEMBER
         else:
             m.role = Role.ADMIN
         m.save(update_fields=["role"])
-    return True, f"Updated {m.name}'s role to {m.role}."
+    return True, _("Updated %(name)s's role to %(role)s.") % {"name": m.name, "role": _role_word(m.role)}
 
 
 def unlock_member(target_member_id):
@@ -275,13 +290,13 @@ def unlock_member(target_member_id):
     with transaction.atomic():
         m = Member.objects.select_for_update().filter(pk=target_member_id).first()
         if m is None:
-            return False, "Member not found."
+            return False, _("Member not found.")
         if not m.is_locked and m.failed_attempts == 0:
-            return False, f"{m.name}'s account is not locked."
+            return False, _("%(name)s's account is not locked.") % {"name": m.name}
         m.failed_attempts = 0
         m.locked_until = None
         m.save(update_fields=["failed_attempts", "locked_until"])
-    return True, f"Account unlocked: {m.name}."
+    return True, _("Account unlocked: %(name)s.") % {"name": m.name}
 
 
 # =====================================================================
@@ -290,22 +305,22 @@ def unlock_member(target_member_id):
 def topup_balance(member_id, amount):
     val = _parse_decimal(amount)
     if val is None:
-        return False, "Top-up amount must be a valid number."
+        return False, _("Top-up amount must be a valid number.")
     if not val.is_finite() or val <= 0:
-        return False, "Top-up amount must be greater than 0."
+        return False, _("Top-up amount must be greater than 0.")
     if val > 10000:
-        return False, "Top-up amount cannot exceed $10,000 at once."
+        return False, _("Top-up amount cannot exceed $10,000 at once.")
     val = money(val)
     with transaction.atomic():
         m = Member.objects.select_for_update().filter(pk=member_id).first()
         if m is None:
-            return False, "Member not found."
+            return False, _("Member not found.")
         new_balance = money(m.balance + val)
         if new_balance > Decimal("9999999"):
-            return False, "Balance limit reached."
+            return False, _("Balance limit reached.")
         m.balance = new_balance
         m.save(update_fields=["balance"])
-    return True, f"Balance topped up by ${val:.2f}. New balance: ${m.balance:.2f}."
+    return True, _("Balance topped up by $%(val)s. New balance: $%(bal)s.") % {"val": f"{val:.2f}", "bal": f"{m.balance:.2f}"}
 
 
 def _session_titles(session_ids):
@@ -376,27 +391,27 @@ def book_session(member_id, session_id):
             member = Member.objects.select_for_update().filter(pk=member_id).first()
             sess = TrainingSession.objects.filter(pk=session_id).first()
             if member is None or sess is None:
-                return False, "Member or session not found."
+                return False, _("Member or session not found.")
             if member.membership_status != MembershipStatus.ACTIVE:
-                return False, "Your membership has expired. Please renew it to book sessions."
+                return False, _("Your membership has expired. Please renew it to book sessions.")
             if sess.starts_at <= timezone.now():
-                return False, "This session has already started or finished."
+                return False, _("This session has already started or finished.")
             if Booking.objects.filter(member=member, session=sess, status=BookingStatus.CONFIRMED).exists():
-                return False, "You are already registered for this session."
+                return False, _("You are already registered for this session.")
             clash = (Booking.objects.select_related("session")
                      .filter(member=member, status=BookingStatus.CONFIRMED,
                              session__session_date=sess.session_date, session__start_time=sess.start_time)
                      .first())
             if clash is not None:
-                return False, (f"Time conflict: you already booked {clash.session.title} "
-                               f"on {sess.session_date} at {sess.start_time:%H:%M}.")
+                return False, _("Time conflict: you already booked %(title)s on %(date)s at %(time)s.") % {
+                    "title": clash.session.title, "date": sess.session_date, "time": f"{sess.start_time:%H:%M}"}
             taken = Booking.objects.filter(session=sess, status=BookingStatus.CONFIRMED).count()
             if taken >= sess.capacity:
-                return False, "Sorry, this session is full."
+                return False, _("Sorry, this session is full.")
             price, balance = money(sess.price), money(member.balance)
             if balance < price:
-                return False, (f"Insufficient balance (${balance:.2f} available, "
-                               f"${price:.2f} required). Please top up your balance.")
+                return False, _("Insufficient balance ($%(bal)s available, $%(price)s required). "
+                                "Please top up your balance.") % {"bal": f"{balance:.2f}", "price": f"{price:.2f}"}
             now = timezone.now()
             member.balance = money(balance - price)
             member.save(update_fields=["balance"])
@@ -404,9 +419,9 @@ def book_session(member_id, session_id):
             Payment.objects.create(member=member, session_id=sess.pk, amount=price,
                                    status=PaymentStatus.PAID, created_at=now)
     except IntegrityError:
-        return False, "Booking could not be saved. Please try again."
-    return True, (f"Booked: {sess.title} on {sess.session_date} "
-                  f"at {sess.start_time:%H:%M} (${price:.2f} paid).")
+        return False, _("Booking could not be saved. Please try again.")
+    return True, _("Booked: %(title)s on %(date)s at %(time)s ($%(price)s paid).") % {
+        "title": sess.title, "date": sess.session_date, "time": f"{sess.start_time:%H:%M}", "price": f"{price:.2f}"}
 
 
 def is_late_cancellation(sess, now=None):
@@ -421,13 +436,13 @@ def cancel_booking(member_id, booking_id, is_admin=False):
     with transaction.atomic():
         b = Booking.objects.select_related("session").filter(pk=booking_id).first()
         if b is None:
-            return False, "Booking not found."
+            return False, _("Booking not found.")
         if b.member_id != member_id and not is_admin:
-            return False, "You can only cancel your own bookings."
+            return False, _("You can only cancel your own bookings.")
         sess, owner_id = b.session, b.member_id
         now = timezone.now()
         if sess.starts_at <= now:
-            return False, "You cannot cancel a session that has already started or finished."
+            return False, _("You cannot cancel a session that has already started or finished.")
         late_penalty = (not is_admin) and is_late_cancellation(sess, now=now)
         b.delete()
         payment = (Payment.objects.select_for_update()
@@ -450,10 +465,11 @@ def cancel_booking(member_id, booking_id, is_admin=False):
             payment.save(update_fields=["refund_amount", "status", "refunded_at"])
             if late_penalty:
                 pct = int(round(float(LATE_CANCEL_REFUND_RATE) * 100))
-                refund_note = f" (${refund_amt:.2f} refunded - {pct}% late-cancellation refund)"
+                refund_note = _(" ($%(amt)s refunded - %(pct)s%% late-cancellation refund)") % {"amt": f"{refund_amt:.2f}", "pct": pct}
             else:
-                refund_note = f" (${refund_amt:.2f} refunded)"
-    return True, f"Cancelled: {sess.title} on {sess.session_date} at {sess.start_time:%H:%M}{refund_note}."
+                refund_note = _(" ($%(amt)s refunded)") % {"amt": f"{refund_amt:.2f}"}
+    return True, _("Cancelled: %(title)s on %(date)s at %(time)s%(note)s.") % {
+        "title": sess.title, "date": sess.session_date, "time": f"{sess.start_time:%H:%M}", "note": refund_note}
 
 
 # =====================================================================
@@ -462,12 +478,12 @@ def cancel_booking(member_id, booking_id, is_admin=False):
 def _load_meta(taken, capacity):
     pct = min(100, round((taken / capacity) * 100)) if capacity > 0 else 0
     if taken >= capacity and capacity > 0:
-        return pct, "high", "Full"
+        return pct, "high", _("Full")
     if pct >= 90:
-        return pct, "high", "High"
+        return pct, "high", _("High")
     if pct >= 60:
-        return pct, "medium", "Medium"
-    return pct, "low", "Low"
+        return pct, "medium", _("Medium")
+    return pct, "low", _("Low")
 
 
 def search_sessions(query="", only_upcoming=False):
@@ -475,10 +491,13 @@ def search_sessions(query="", only_upcoming=False):
     q = (query or "").strip()
     qs = TrainingSession.objects.annotate(
         taken=Count("bookings", filter=Q(bookings__status=BookingStatus.CONFIRMED)))
-    if q:
-        qs = qs.filter(Q(title__icontains=q) | Q(trainer__icontains=q))
+    # Text match is done in Python with casefold(): SQLite's LIKE is case-insensitive
+    # for ASCII only, so Cyrillic / Kazakh letters (e.g. "йога" vs "Йога") would not match.
+    needle = q.casefold()
     now, result = timezone.now(), []
     for s in qs.order_by("session_date", "start_time", "id"):
+        if needle and needle not in s.title.casefold() and needle not in s.trainer.casefold():
+            continue
         s.is_past = s.starts_at <= now
         if only_upcoming and s.is_past:
             continue
@@ -654,7 +673,7 @@ def admin_update_session(actor, session_id, title, trainer, date, time, capacity
         changes = [f"{k}: {_fmt(getattr(old, k))} -> {_fmt(getattr(new, k))}"
                    for k in keys if getattr(old, k) != getattr(new, k)]
         log_action(actor, "session.update", f"{new.title} (#{session_id})",
-                   "; ".join(changes) or "no field changed")
+                   "; ".join(changes) or _("no field changed"))
     return ok, msg
 
 
@@ -665,7 +684,7 @@ def admin_delete_session(actor, session_id):
     ok, msg = delete_session(session_id)
     if ok:
         log_action(actor, "session.delete", f"{info[0]} (#{session_id})",
-                   f"{info[1]} {_fmt(info[2])}, {n_bookings} booking(s) removed")
+                   _("%(when)s, %(n)s booking(s) removed") % {"when": f"{info[1]} {_fmt(info[2])}", "n": n_bookings})
     return ok, msg
 
 
@@ -754,12 +773,12 @@ LOAD_STEPS = 10                # a column has 10 segments
 
 def load_label(level):
     if level >= 7:
-        return "High"
+        return _("High")
     if level >= 4:
-        return "Medium"
+        return _("Medium")
     if level >= 1:
-        return "Low"
-    return "No bookings"
+        return _("Low")
+    return _("No bookings")
 
 
 def get_club_load(now=None, club_capacity=None):
@@ -795,5 +814,5 @@ def get_club_load(now=None, club_capacity=None):
         "people": [[round(p, 1) for p in row] for row in people],
         "now_level": now_level,
         "now_segments": [i < now_level for i in range(LOAD_STEPS)],
-        "now_label": load_label(now_level) if in_hours else "Closed",
+        "now_label": load_label(now_level) if in_hours else _("Closed"),
     }

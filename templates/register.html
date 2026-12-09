@@ -1,38 +1,39 @@
 {% extends "base.html" %}
-{% block title %}Create account{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Create account" %}{% endblock %}
 {% block body_class %}page-auth{% endblock %}
 {% block messages %}{% endblock %}
 {% block content %}
 <div class="auth">
   <div class="auth-main">
     {% include "_messages.html" %}
-    <h1 class="title">Create account</h1>
-    <p class="lede">New members start with an active membership and a $100 demo balance.</p>
+    <h1 class="title">{% trans "Create account" %}</h1>
+    <p class="lede">{% trans "New members start with an active membership and a $100 demo balance." %}</p>
     <form method="post" action="{% url 'register' %}" class="auth-form">
       {% csrf_token %}
       <div class="field">
-        <label class="label" for="name">Name</label>
+        <label class="label" for="name">{% trans "Name" %}</label>
         <input class="input" name="name" id="name" value="{{ name }}" required autocomplete="name">
       </div>
       <div class="field">
-        <label class="label" for="email">Email</label>
+        <label class="label" for="email">{% trans "Email" %}</label>
         <input class="input" type="email" name="email" id="email" value="{{ email }}" required autocomplete="email" autocapitalize="off" spellcheck="false">
       </div>
       <div class="field">
-        <label class="label" for="pw">Password</label>
+        <label class="label" for="pw">{% trans "Password" %}</label>
         <div class="input-reveal">
           <input class="input" type="password" name="password" id="pw" required autocomplete="new-password" aria-describedby="pw-rules">
-          <button class="reveal" type="button" data-toggle-password="pw" aria-pressed="false" aria-label="Show password" hidden>Show</button>
+          <button class="reveal" type="button" data-toggle-password="pw" aria-pressed="false" aria-label="{% trans "Show password" %}" hidden>{% trans "Show" %}</button>
         </div>
         <ul class="pw-rules" id="pw-rules" data-pw-rules="pw" data-min="{{ min_password }}">
-          <li data-rule="len">At least {{ min_password }} characters</li>
-          <li data-rule="letter">A letter</li>
-          <li data-rule="digit">A digit</li>
+          <li data-rule="len">{% blocktrans with n=min_password %}At least {{ n }} characters{% endblocktrans %}</li>
+          <li data-rule="letter">{% trans "A letter" %}</li>
+          <li data-rule="digit">{% trans "A digit" %}</li>
         </ul>
       </div>
-      <button class="btn btn-block auth-submit" type="submit">Create account</button>
+      <button class="btn btn-block auth-submit" type="submit">{% trans "Create account" %}</button>
     </form>
-    <p class="auth-alt">Already registered? <a class="link" href="{% url 'login' %}">Log in</a></p>
+    <p class="auth-alt">{% trans "Already registered?" %} <a class="link" href="{% url 'login' %}">{% trans "Log in" %}</a></p>
   </div>
   {% include "_auth_aside.html" %}
 </div>

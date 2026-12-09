@@ -4,24 +4,25 @@ from datetime import timedelta
 from django.db.models import Count, Q, Value
 from django.db.models.functions import StrIndex, Substr
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from .models import AuditLog
 
 AUDIT_KINDS = {  # action prefix -> name of the filter on the audit page
-    "session": "Trainings", "member": "Members", "booking": "Bookings",
-    "auth": "Sign-ins", "security": "Security alerts", "system": "System",
+    "session": _("Trainings"), "member": _("Members"), "booking": _("Bookings"),
+    "auth": _("Sign-ins"), "security": _("Security alerts"), "system": _("System"),
 }
 AUDIT_ACTIONS = {  # action -> (human text, badge colour class)
-    "session.create": ("Created training", ""),
-    "session.update": ("Changed training", "blue"),
-    "session.delete": ("Deleted training", "red"),
-    "member.status": ("Changed membership", "amber"),
-    "member.role": ("Changed role", "amber"),
-    "member.unlock": ("Unlocked account", "blue"),
-    "booking.cancel": ("Cancelled a booking", "red"),
-    "auth.admin_login": ("Admin sign-in", "grey"),
-    "security.lockout": ("Account locked", "red"),
-    "system.seed": ("Demo data loaded", "grey"),
+    "session.create": (_("Created training"), ""),
+    "session.update": (_("Changed training"), "blue"),
+    "session.delete": (_("Deleted training"), "red"),
+    "member.status": (_("Changed membership"), "amber"),
+    "member.role": (_("Changed role"), "amber"),
+    "member.unlock": (_("Unlocked account"), "blue"),
+    "booking.cancel": (_("Cancelled a booking"), "red"),
+    "auth.admin_login": (_("Admin sign-in"), "grey"),
+    "security.lockout": (_("Account locked"), "red"),
+    "system.seed": (_("Demo data loaded"), "grey"),
 }
 
 

@@ -1,12 +1,12 @@
-{% spaceless %}
+{% load i18n %}{% spaceless %}
 <tr data-row data-edit-row{% if s.is_past %} class="is-dim"{% endif %}>
-<td><div class="cell-flex"><input class="cell-input" aria-label="Title" form="f{{ s.id }}" name="title" value="{{ s.title }}" required>{% if s.is_past %}<span class="badge grey past-tag">past</span>{% endif %}</div></td>
-<td><input class="cell-input" aria-label="Trainer" form="f{{ s.id }}" name="trainer" value="{{ s.trainer }}" required></td>
-<td><input class="cell-input" aria-label="Date" form="f{{ s.id }}" type="date" name="session_date" value="{{ s.session_date|date:'Y-m-d' }}" required></td>
-<td><input class="cell-input" aria-label="Start" form="f{{ s.id }}" type="time" name="start_time" value="{{ s.start_time|time:'H:i' }}" required></td>
-<td><input class="cell-input cell-num" aria-label="Places" form="f{{ s.id }}" type="number" min="1" name="capacity" value="{{ s.capacity }}" required></td>
-<td><input class="cell-input cell-num" aria-label="Price" form="f{{ s.id }}" type="number" step="0.01" min="0" name="price" value="{{ s.price|floatformat:'2u' }}"></td>
+<td><div class="cell-flex"><input class="cell-input" aria-label="{% trans "Title" %}" form="f{{ s.id }}" name="title" value="{{ s.title }}" required>{% if s.is_past %}<span class="badge grey past-tag">{% trans "past" %}</span>{% endif %}</div></td>
+<td><input class="cell-input" aria-label="{% trans "Trainer" %}" form="f{{ s.id }}" name="trainer" value="{{ s.trainer }}" required></td>
+<td><input class="cell-input" aria-label="{% trans "Date" %}" form="f{{ s.id }}" type="date" name="session_date" value="{{ s.session_date|date:'Y-m-d' }}" required></td>
+<td><input class="cell-input" aria-label="{% trans "Start" %}" form="f{{ s.id }}" type="time" name="start_time" value="{{ s.start_time|time:'H:i' }}" required></td>
+<td><input class="cell-input cell-num" aria-label="{% trans "Places" %}" form="f{{ s.id }}" type="number" min="1" name="capacity" value="{{ s.capacity }}" required></td>
+<td><input class="cell-input cell-num" aria-label="{% trans "Price" %}" form="f{{ s.id }}" type="number" step="0.01" min="0" name="price" value="{{ s.price|floatformat:'2u' }}"></td>
 <td class="cell-load"><span>{{ s.taken }}/{{ s.capacity }}</span><div class="meter {{ s.load_level }}{% if s.is_full %} full{% endif %}"><span style="width:{{ s.occupancy_pct }}%"></span></div></td>
-<td class="actions-cell"><form id="f{{ s.id }}" method="post" hidden>{% csrf_token %}<input type="hidden" name="session_id" value="{{ s.id }}"></form><button class="btn btn-sm btn-save" form="f{{ s.id }}" formaction="{% url 'admin_session_update' %}">Save</button><button class="icon-btn btn-delete" form="f{{ s.id }}" formaction="{% url 'admin_session_delete' %}" formnovalidate aria-label="Delete training" title="Delete training" data-confirm="Delete {title} on {date} at {time}? Its {taken} booking(s) will be deleted too." data-taken="{{ s.taken }}"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></button></td>
+<td class="actions-cell"><form id="f{{ s.id }}" method="post" hidden>{% csrf_token %}<input type="hidden" name="session_id" value="{{ s.id }}"></form><button class="btn btn-sm btn-save" form="f{{ s.id }}" formaction="{% url 'admin_session_update' %}">{% trans "Save" %}</button><button class="icon-btn btn-delete" form="f{{ s.id }}" formaction="{% url 'admin_session_delete' %}" formnovalidate aria-label="{% trans "Delete training" %}" title="{% trans "Delete training" %}" data-confirm="{% trans "Delete {title} on {date} at {time}? Its {taken} booking(s) will be deleted too." %}" data-taken="{{ s.taken }}"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></button></td>
 </tr>
 {% endspaceless %}
