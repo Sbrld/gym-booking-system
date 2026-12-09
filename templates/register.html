@@ -1,15 +1,37 @@
 {% extends "base.html" %}
-{% block title %}Register{% endblock %}
+{% block title %}Create account{% endblock %}
+{% block body_class %}page-auth{% endblock %}
 {% block content %}
-<h2>Register</h2>
-<form method="post" action="{% url 'register' %}">
-  {% csrf_token %}
-  <p><label>Name:<br><input name="name" value="{{ name }}" required></label></p>
-  <p><label>Email:<br><input type="email" name="email" value="{{ email }}" required></label></p>
-  <p><label>Password:<br><input type="password" name="password" id="pw" required autocomplete="new-password"></label>
-     <label class="muted"><input type="checkbox" data-show-password="pw"> Show password</label><br>
-     <span class="muted" style="font-size:13px">At least {{ min_password }} characters, with a letter and a digit.</span></p>
-  <button>Create account</button>
-</form>
-<p>Already registered? <a href="{% url 'login' %}">Login</a></p>
+<div class="auth">
+  <div class="auth-main">
+    <h1 class="title">Create account</h1>
+    <p class="lede">New members start with an active membership and a $100 demo balance.</p>
+    <form method="post" action="{% url 'register' %}" class="auth-form">
+      {% csrf_token %}
+      <div class="field">
+        <label class="label" for="name">Name</label>
+        <input class="input" name="name" id="name" value="{{ name }}" required autocomplete="name">
+      </div>
+      <div class="field">
+        <label class="label" for="email">Email</label>
+        <input class="input" type="email" name="email" id="email" value="{{ email }}" required autocomplete="email" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label class="label" for="pw">Password</label>
+        <div class="input-reveal">
+          <input class="input" type="password" name="password" id="pw" required autocomplete="new-password" aria-describedby="pw-rules">
+          <button class="reveal" type="button" data-toggle-password="pw" aria-pressed="false" aria-label="Show password" hidden>Show</button>
+        </div>
+        <ul class="pw-rules" id="pw-rules" data-pw-rules="pw" data-min="{{ min_password }}">
+          <li data-rule="len">At least {{ min_password }} characters</li>
+          <li data-rule="letter">A letter</li>
+          <li data-rule="digit">A digit</li>
+        </ul>
+      </div>
+      <button class="btn btn-block auth-submit" type="submit">Create account</button>
+    </form>
+    <p class="auth-alt">Already registered? <a class="link" href="{% url 'login' %}">Log in</a></p>
+  </div>
+  {% include "_auth_aside.html" %}
+</div>
 {% endblock %}

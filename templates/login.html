@@ -1,14 +1,31 @@
 {% extends "base.html" %}
-{% block title %}Login{% endblock %}
+{% block title %}Log in{% endblock %}
+{% block body_class %}page-auth{% endblock %}
 {% block content %}
-<h2>Login</h2>
-<form method="post" action="{% url 'login' %}">
-  {% csrf_token %}
-  <p><label>Email:<br><input type="email" name="email" required></label></p>
-  <p><label>Password:<br><input type="password" name="password" id="pw" required></label>
-     <label class="muted"><input type="checkbox" data-show-password="pw"> Show password</label></p>
-  <button>Login</button>
-</form>
-<p><a href="{% url 'forgot_password' %}">Forgot password?</a> &middot;
-   No account? <a href="{% url 'register' %}">Register</a></p>
+<div class="auth">
+  <div class="auth-main">
+    <h1 class="title">Log in</h1>
+    <p class="lede">Book trainings, manage your bookings and wallet.</p>
+    <form method="post" action="{% url 'login' %}" class="auth-form">
+      {% csrf_token %}
+      <div class="field">
+        <label class="label" for="email">Email</label>
+        <input class="input" type="email" name="email" id="email" required autocomplete="username" autocapitalize="off" spellcheck="false" autofocus>
+      </div>
+      <div class="field">
+        <div class="label-row">
+          <label class="label" for="pw">Password</label>
+          <a class="link small" href="{% url 'forgot_password' %}">Forgot password?</a>
+        </div>
+        <div class="input-reveal">
+          <input class="input" type="password" name="password" id="pw" required autocomplete="current-password">
+          <button class="reveal" type="button" data-toggle-password="pw" aria-pressed="false" aria-label="Show password" hidden>Show</button>
+        </div>
+      </div>
+      <button class="btn btn-block auth-submit" type="submit">Log in</button>
+    </form>
+    <p class="auth-alt">No account yet? <a class="link" href="{% url 'register' %}">Create one</a></p>
+  </div>
+  {% include "_auth_aside.html" %}
+</div>
 {% endblock %}

@@ -1,47 +1,96 @@
-{% load static %}<!doctype html>
-<html>
+{% load static tz %}<!doctype html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}{{ title|default:"Gym" }}{% endblock %} - Gym Booking System</title>
-{% include "_style.html" %}
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}{{ title|default:"Gym" }}{% endblock %} · Gym Booking System</title>
+<meta name="description" content="{% block description %}Book gym trainings, pay from your wallet and cancel with an automatic refund.{% endblock %}">
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0d0c" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Gym Booking System">
+<meta property="og:title" content="{% block og_title %}Gym Booking System{% endblock %}">
+<meta property="og:description" content="Book gym trainings, pay from your wallet and cancel with an automatic refund.">
+<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'gym/og.png' %}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{% static 'gym/favicon.svg' %}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{% static 'gym/apple-touch-icon.png' %}">
+<link rel="preload" href="{% static 'gym/fonts/archivo-var-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{% static 'gym/app.css' %}?v=3">
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
+<a class="skip-link" href="#main">Skip to content</a>
+{% include "_icons.html" %}
 {% with url_name=request.resolver_match.url_name %}
-<h1>Gym Booking System</h1>
-<div class="bar">
-  <span>{% if user.is_authenticated %}Logged in as <b>{{ user.name }}</b>
-    <span class="badge {% if user.role == 'admin' %}blue{% else %}grey{% endif %}">{{ user.role }}</span>
-    <span class="badge {% if user.membership_status != 'active' %}red{% endif %}">{{ user.membership_status }}</span>
-    &middot; Balance: <b>${{ user.balance|floatformat:2 }}</b>
-  {% endif %}</span>
-  <span class="nav-links">
-  {% if user.is_authenticated %}
-    <a href="{% url 'index' %}" class="{% if url_name == 'index' %}active{% endif %}">Sessions</a>
-    {% if user.role == 'admin' %}
-    <a href="{% url 'admin_dashboard' %}" class="{% if url_name == 'admin_dashboard' %}active{% endif %}">Admin</a>
-    <a href="{% url 'stats' %}" class="{% if url_name == 'stats' %}active{% endif %}">Stats</a>
-    <a href="{% url 'audit_log' %}" class="{% if url_name == 'audit_log' %}active{% endif %}">Audit log</a>
-    <a href="{% url 'tests' %}" class="{% if url_name == 'tests' %}active{% endif %}">Tests</a>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="{% if user.is_authenticated %}{% url 'index' %}{% else %}{% url 'login' %}{% endif %}" aria-label="Gym Booking System, home">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg></span>
+      <span>Gym <span class="brand-sub">Booking</span></span>
+    </a>
+    {% if user.is_authenticated %}
+    <nav class="nav" id="site-nav" aria-label="Main">
+      <a href="{% url 'index' %}"{% if url_name == 'index' %} aria-current="page"{% endif %}>Timetable</a>
+      {% if user.role == 'admin' %}
+      <a href="{% url 'admin_dashboard' %}"{% if url_name == 'admin_dashboard' %} aria-current="page"{% endif %}>Admin</a>
+      <a href="{% url 'stats' %}"{% if url_name == 'stats' %} aria-current="page"{% endif %}>Stats</a>
+      <a href="{% url 'audit_log' %}"{% if url_name == 'audit_log' %} aria-current="page"{% endif %}>Audit log</a>
+      <a href="{% url 'tests' %}"{% if url_name == 'tests' %} aria-current="page"{% endif %} title="Runs the full test suite; takes about a minute" data-slow-link>Tests</a>
+      {% endif %}
+      <a class="nav-mobile-only" href="{% url 'logout' %}">Log out <span class="muted">&nbsp;· {{ user.name }}</span></a>
+    </nav>
+    <div class="account">
+      <a class="wallet-chip" href="{% url 'index' %}#wallet" title="Wallet balance">
+        <svg class="icon" aria-hidden="true"><use href="#i-wallet"/></svg>
+        <span class="sr-only">Balance:</span><span class="num">${{ user.balance|floatformat:"2g" }}</span>
+      </a>
+      <div class="who">
+        <span class="who-name">{{ user.name }}</span>
+        <span class="who-meta">{% if user.role == 'admin' %}Admin{% else %}Member{% endif %}{% if user.membership_status != 'active' %} · <span class="warn">membership {{ user.membership_status }}</span>{% endif %}</span>
+      </div>
+      <a class="icon-btn logout-btn" href="{% url 'logout' %}" aria-label="Log out" title="Log out">
+        <svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg>
+      </a>
+    </div>
+    <button class="icon-btn nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" data-nav-toggle>
+      <svg class="icon icon-lg" aria-hidden="true"><use href="#i-menu"/></svg>
+      <span class="sr-only">Menu</span>
+    </button>
+    {% else %}
+    <div class="account">
+      {% if url_name != 'login' %}<a class="btn btn-ghost btn-sm" href="{% url 'login' %}">Log in</a>{% endif %}
+      {% if url_name != 'register' %}<a class="btn btn-secondary btn-sm" href="{% url 'register' %}">Create account</a>{% endif %}
+    </div>
     {% endif %}
-    <a href="{% url 'logout' %}">Logout</a>
-  {% else %}
-    <a href="{% url 'login' %}">Login</a> <a href="{% url 'register' %}">Register</a>
-  {% endif %}
-  </span>
-</div>
+  </div>
+</header>
 {% endwith %}
-{% for message in messages %}
-  <div class="{{ message.tags }}">{{ message }}</div>
-{% endfor %}
-{% block content %}{% endblock %}
-<script>
-// "Show password" checkbox: switches the linked field between type=password and type=text
-document.querySelectorAll("[data-show-password]").forEach(function (box) {
-  box.addEventListener("change", function () {
-    document.getElementById(box.dataset.showPassword).type = box.checked ? "text" : "password";
-  });
-});
-</script>
+<main id="main" tabindex="-1">
+  <div class="wrap">
+    {% if messages %}
+    <div class="messages">
+      {% for message in messages %}
+      <div class="alert {{ message.tags }}" role="{% if message.tags == 'err' %}alert{% else %}status{% endif %}">
+        <svg class="icon" aria-hidden="true"><use href="{% if message.tags == 'ok' %}#i-check-circle{% elif message.tags == 'err' %}#i-alert{% else %}#i-info{% endif %}"/></svg>
+        <div class="alert-body">{{ message }}</div>
+        <button class="icon-btn alert-close" type="button" aria-label="Dismiss message" data-dismiss hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </div>
+</main>
+<footer class="footer">
+  {% get_current_timezone as TZ %}
+  <div class="wrap footer-inner">
+    <span>Gym Booking System · team ADAI</span>
+    <span>All times are {{ TZ }} time.</span>
+  </div>
+</footer>
+<script src="{% static 'gym/app.js' %}?v=3" defer></script>
 </body>
 </html>

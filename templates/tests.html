@@ -1,22 +1,52 @@
 {% extends "base.html" %}
 {% block title %}Tests{% endblock %}
 {% block content %}
-<h2>Tests: {{ passed }} / {{ total }} passed</h2>
-<p>This page runs <code>python manage.py test</code> in a separate process. The tests use their own temporary
-in-memory database; the real <code>gym.db</code> is not changed. (Admin only. It takes a few seconds.)</p>
-<p class="muted">{{ summary }}</p>
-{% for grp in groups %}
-<h3>{{ grp.title }} ({{ grp.passed }} / {{ grp.results|length }})</h3>
-<table>
-  <tr><th>#</th><th>Test</th><th>What it checks</th><th>Result</th></tr>
-  {% for r in grp.results %}
-  <tr><td>{{ forloop.counter }}</td><td>{{ r.name }}</td><td>{{ r.doc }}</td>
-      <td class="{% if r.ok %}pass{% else %}fail{% endif %}">{% if r.ok %}PASS{% else %}{{ r.result }}{% endif %}</td></tr>
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Admin · test suite</p>
+    <h1 class="title tests-title">Tests: {{ passed }} / {{ total }} passed</h1>
+    <p class="lede">This page runs <code>python manage.py test</code> in a separate process. The tests use their own temporary
+      in-memory database; the real <code>gym.db</code> is not changed.</p>
+  </div>
+  <a class="btn btn-secondary" href="{% url 'tests' %}" data-slow-link>Run again</a>
+</div>
+
+<div class="tests-status{% if total and passed == total %} is-ok{% else %} is-bad{% endif %}" role="status">
+  <svg class="icon icon-lg" aria-hidden="true"><use href="{% if total and passed == total %}#i-check-circle{% else %}#i-alert{% endif %}"/></svg>
+  <div>
+    <p class="strong">{% if not total %}No test results could be read.{% elif passed == total %}All {{ total }} tests pass.{% else %}{{ total|add:"0" }} tests ran, some failed.{% endif %}</p>
+    <p class="mono small muted">{{ summary }}</p>
+  </div>
+  {% if total %}<div class="tests-ratio" aria-hidden="true"><span style="width:{% widthratio passed total 100 %}%"></span></div>{% endif %}
+</div>
+
+<div class="test-groups">
+  {% for grp in groups %}
+  <details class="test-group"{% if grp.passed != grp.results|length %} open{% endif %}>
+    <summary>
+      <svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg>
+      <span class="test-group-title mono">{{ grp.title }}</span>
+      <span class="badge {% if grp.passed == grp.results|length %}{% else %}red{% endif %}">{{ grp.passed }} / {{ grp.results|length }}</span>
+    </summary>
+    <ol class="test-list">
+      {% for r in grp.results %}
+      <li class="{% if r.ok %}pass{% else %}fail{% endif %}">
+        <svg class="icon" aria-hidden="true"><use href="{% if r.ok %}#i-check{% else %}#i-x{% endif %}"/></svg>
+        <div class="test-main">
+          <span class="test-name mono">{{ r.name }}</span>
+          {% if r.doc %}<span class="test-doc">{{ r.doc }}</span>{% endif %}
+        </div>
+        <span class="test-result">{% if r.ok %}<span class="sr-only">PASS</span>{% else %}{{ r.result }}{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ol>
+  </details>
   {% endfor %}
-</table>
-{% endfor %}
+</div>
 {% if failed_output %}
-<h3>Raw output</h3>
-<pre style="white-space:pre-wrap;background:#fff;border:1px solid #e5e7eb;padding:10px;border-radius:8px">{{ failed_output }}</pre>
+<section class="section" aria-labelledby="raw-title">
+  <h2 class="section-title" id="raw-title">Raw output</h2>
+  <pre class="raw-output">{{ failed_output }}</pre>
+</section>
 {% endif %}
 {% endblock %}

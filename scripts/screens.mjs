@@ -17,12 +17,14 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const MEMBER = { email: "adil@kbtu.kz", password: "1234" };
 const ADMIN = { email: "aldair@kbtu.kz", password: "1234" };
+const BOOKER = { email: "iskander@kbtu.kz", password: "1234" };   // member with bookings and payments
+const EXPIRED = { email: "expired@kbtu.kz", password: "1234" };  // membership expired
 
 async function login(page, who) {
   await page.goto(`${BASE}/login`);
   await page.fill('input[name="email"]', who.email);
   await page.fill('input[name="password"]', who.password);
-  await Promise.all([page.waitForNavigation(), page.locator('form[action="/login"] button[type="submit"], form[action="/login"] button').first().click()]);
+  await Promise.all([page.waitForNavigation(), page.locator('form[action="/login"] button[type="submit"]').first().click()]);
 }
 
 // name -> { role, run(page) }  (run navigates and prepares the state)
@@ -32,7 +34,7 @@ const SHOTS = [
       await p.goto(`${BASE}/login`);
       await p.fill('input[name="email"]', "nobody@example.com");
       await p.fill('input[name="password"]', "wrong");
-      await Promise.all([p.waitForNavigation(), p.locator('form[action="/login"] button').first().click()]);
+      await Promise.all([p.waitForNavigation(), p.locator('form[action="/login"] button[type="submit"]').first().click()]);
   } },
   { name: "register", role: null, run: (p) => p.goto(`${BASE}/register`) },
   { name: "register-error", role: null, run: async (p) => {
@@ -40,18 +42,18 @@ const SHOTS = [
       await p.fill('input[name="name"]', "Design Review");
       await p.fill('input[name="email"]', "adil@kbtu.kz");
       await p.fill('input[name="password"]', "abc");
-      await Promise.all([p.waitForNavigation(), p.locator('form[action="/register"] button').first().click()]);
+      await Promise.all([p.waitForNavigation(), p.locator('form[action="/register"] button[type="submit"]').first().click()]);
   } },
   { name: "forgot", role: null, run: (p) => p.goto(`${BASE}/forgot-password`) },
   { name: "forgot-link", role: null, run: async (p) => {
       await p.goto(`${BASE}/forgot-password`);
       await p.fill('input[name="email"]', "iskander@kbtu.kz");
-      await Promise.all([p.waitForNavigation(), p.locator('form[action="/forgot-password"] button').first().click()]);
+      await Promise.all([p.waitForNavigation(), p.locator('form[action="/forgot-password"] button[type="submit"]').first().click()]);
   } },
   { name: "reset-valid", role: null, run: async (p) => {
       await p.goto(`${BASE}/forgot-password`);
       await p.fill('input[name="email"]', "iskander@kbtu.kz");
-      await Promise.all([p.waitForNavigation(), p.locator('form[action="/forgot-password"] button').first().click()]);
+      await Promise.all([p.waitForNavigation(), p.locator('form[action="/forgot-password"] button[type="submit"]').first().click()]);
       const href = await p.locator('a[href*="/reset-password/"]').first().getAttribute("href");
       await p.goto(href.startsWith("http") ? href : BASE + href);
   } },
@@ -72,7 +74,26 @@ const SHOTS = [
       for (let i = 0; i < 4; i++) await p.keyboard.press("Tab");
   } },
 
+  { name: "home-bookings", role: BOOKER, run: (p) => p.goto(`${BASE}/#bookings`) },
+  { name: "home-expired", role: EXPIRED, run: (p) => p.goto(`${BASE}/`) },
   { name: "admin", role: ADMIN, run: (p) => p.goto(`${BASE}/admin`) },
+  { name: "admin-trainings", role: ADMIN, run: (p) => p.goto(`${BASE}/admin#trainings`) },
+  { name: "admin-trainings-edit", role: ADMIN, widths: [1440], full: false, run: async (p) => {
+      await p.goto(`${BASE}/admin#trainings`);
+      const row = p.locator("#t-trainings tbody tr[data-row]").nth(1);
+      await row.locator('input[name="capacity"]').fill("40");
+      await row.locator('input[name="title"]').focus();
+      await p.locator("#f-trainings").fill("yoga");
+      await row.locator('input[name="title"]').hover();
+  } },
+  { name: "admin-members", role: ADMIN, run: (p) => p.goto(`${BASE}/admin#members`) },
+  { name: "admin-bookings", role: ADMIN, run: (p) => p.goto(`${BASE}/admin#bookings`) },
+  { name: "admin-payments", role: ADMIN, run: (p) => p.goto(`${BASE}/admin#payments`) },
+  { name: "admin-menu-open", role: ADMIN, widths: [390], full: false, run: async (p) => {
+      await p.goto(`${BASE}/admin`);
+      await p.locator("[data-nav-toggle]").click();
+      await p.waitForTimeout(400);
+  } },
   { name: "stats", role: ADMIN, run: (p) => p.goto(`${BASE}/stats`) },
   { name: "audit", role: ADMIN, run: (p) => p.goto(`${BASE}/admin/audit`) },
   { name: "audit-empty", role: ADMIN, run: (p) => p.goto(`${BASE}/admin/audit?q=zzzz-nothing`) },
@@ -86,7 +107,7 @@ const consoleIssues = [];
 try {
   for (const scheme of SCHEMES) {
     for (const width of WIDTHS) {
-      for (const role of [null, MEMBER, ADMIN]) {
+      for (const role of [null, MEMBER, BOOKER, EXPIRED, ADMIN]) {
         const shots = SHOTS.filter((s) => s.role === role && (!s.widths || s.widths.includes(width)) && (!ONLY || ONLY.test(s.name)));
         if (!shots.length) continue;
         const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme, reducedMotion: "reduce" });
@@ -104,6 +125,7 @@ try {
           if (s.name === "tests" && !testsHtml) testsHtml = await page.content();
           await page.waitForLoadState("networkidle").catch(() => {});
           await page.evaluate(() => document.fonts && document.fonts.ready);
+          if (s.full !== false) await page.evaluate(() => window.scrollTo(0, 0));
           const suffix = scheme === "light" ? "" : `-${scheme}`;
           // JPEG keeps the review folder small; very tall pages are cut at MAX_H (noted in the report)
           const file = path.join(OUT, `${s.name}-${width}${suffix}.jpg`);
