@@ -10,3 +10,4 @@ staticfiles/
 .coverage.*
 htmlcov/
 node_modules/
+design-review/wip/
