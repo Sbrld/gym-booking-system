@@ -44,9 +44,14 @@ node scripts/a11y.mjs                                     # axe-core on every pa
 - [x] Stats, Audit, Tests, 404/500
 - [x] Dark theme via `prefers-color-scheme` (tokens only)
 - [x] axe: 0 violations (light/dark × 1440/390, all pages incl. admin tabs and 404)
-- [ ] Lighthouse before/after
-- [ ] Pass 2 (critique every page again), pass 3 (details)
-- [ ] after/, REPORT.md, compare.html, final checks
+- [x] Lighthouse before/after (`lighthouse-*.json`; baseline served from a git worktree of `50cb5fa`)
+- [x] Pass 2: admin weight (slim rows, pre-paint paging), stats spacing, audit alignment, tablet layouts, auth messages
+- [x] Pass 3: dark mode check, test-name wrapping, scrollbar gutter, OG image + touch icon, cache-busting `?v=4`
+- [x] after/ (light + dark), REPORT.md, compare.html; final: 88/88 tests, 32/32 smoke, 0 axe violations, CI `/tests` regex OK
+
+## Next (for a human / backend task)
+- GZipMiddleware + server-side pagination for `/admin` bookings (see REPORT "Known limits").
+- Brand mark and photography; translations.
 
 ## Decisions (pass 1)
 6. Book button reflects state instead of failing after POST: booked → "Booked" tag; full → "Full"; past → "Ended";

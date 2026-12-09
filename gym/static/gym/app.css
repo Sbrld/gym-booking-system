@@ -925,14 +925,14 @@ tr.is-dirty .btn-save { --_bg: var(--btn-bg); --_fg: var(--btn-fg); --_bd: trans
 .test-group { border-bottom: 1px solid var(--line); }
 .test-group > summary { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-1); min-height: 48px; }
 .test-group > summary:hover { background: var(--surface); }
-.test-group-title { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: var(--t-sm); color: var(--text); }
+.test-group-title { flex: 1; min-width: 0; overflow-wrap: break-word; font-size: var(--t-sm); color: var(--text); }
 .test-list { list-style: none; margin: 0 0 var(--s-3); padding: 0 0 0 var(--s-8); }
 .test-list li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: var(--s-3); align-items: start; padding: 6px 0; border-top: 1px dashed var(--line); }
 .test-list li .icon { margin-top: 3px; }
 .test-list li.pass .icon { color: var(--success); }
 .test-list li.fail .icon { color: var(--danger); }
 .test-main { display: flex; flex-direction: column; min-width: 0; }
-.test-name { font-size: var(--t-sm); overflow-wrap: anywhere; }
+.test-name { font-size: var(--t-sm); overflow-wrap: break-word; }
 .test-doc { color: var(--text-3); font-size: var(--t-sm); }
 .test-result { font-size: var(--t-sm); font-weight: 700; color: var(--danger); }
 @media (max-width: 640px) { .test-list { padding-left: var(--s-2); } }

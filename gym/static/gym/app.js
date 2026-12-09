@@ -65,6 +65,17 @@
     });
   });
 
+  /* ---- long dotted/underscored identifiers (test names): allow line breaks after . and _ ---- */
+  $$(".test-group-title, .test-name").forEach(function (el) {
+    var parts = el.textContent.split(/(?<=[._])/);
+    if (parts.length < 2) return;
+    el.textContent = "";
+    parts.forEach(function (p, i) {
+      el.appendChild(document.createTextNode(p));
+      if (i < parts.length - 1) el.appendChild(document.createElement("wbr"));
+    });
+  });
+
   /* ---- dismissible messages ---- */
   $$("[data-dismiss]").forEach(function (btn) {
     btn.hidden = false;

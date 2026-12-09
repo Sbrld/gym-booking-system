@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Before / after · Gym Booking System redesign</title>
+<style>
+@font-face{font-family:A;src:url("../gym/static/gym/fonts/archivo-var-latin.woff2") format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{--bg:#fbfbfa;--line:#dfdfdb;--t2:#484844;--t3:#62625d;--ink:#121211;--volt:#d4f53c}
+*{box-sizing:border-box}body{margin:0;font-family:A,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+.top{position:sticky;top:0;z-index:2;background:rgb(251 251 250/.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top div{max-width:1600px;margin:0 auto;padding:14px 24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.top b{font-stretch:116%;font-weight:800}.top .tag{background:var(--volt);padding:2px 8px;border-radius:4px;font-weight:700;font-size:13px}
+.top nav{display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;font-size:13px;flex:1;min-width:0;scrollbar-width:thin}.top nav a{white-space:nowrap}.top nav a{color:var(--t2);text-decoration:none;padding:4px 8px;border-radius:999px;border:1px solid var(--line)}
+.top nav a:hover{border-color:var(--ink)}
+main{max-width:1600px;margin:0 auto;padding:32px 24px 80px}
+h1{font-size:44px;font-stretch:116%;letter-spacing:-.025em;margin:0 0 8px}main>p{color:var(--t2);max-width:70ch;margin:0 0 40px}
+section{scroll-margin-top:72px;margin:0 0 56px;padding-top:24px;border-top:1px solid var(--line)}
+section header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+h2{margin:0;font-size:22px;font-stretch:108%}
+.seg{display:flex;gap:2px;background:#f4f4f2;padding:3px;border-radius:8px}
+.seg button{font:inherit;font-size:13px;font-weight:600;border:0;background:none;padding:6px 10px;border-radius:6px;color:var(--t3);cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.pane{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+figure{margin:0}figcaption{font-size:13px;font-weight:700;margin-bottom:8px}figcaption span{font-weight:400;color:var(--t3)}
+img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+.pane[data-variant^="390"] img,.pane[data-variant^="768"] img{max-width:420px}
+.none{height:200px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:8px;color:var(--t3);font-size:14px}
+[hidden]{display:none!important}
+@media (max-width:800px){.pane{grid-template-columns:1fr}}
+</style></head><body>
+<div class="top"><div><b>Gym Booking System</b><span class="tag">Before / after</span>
+<nav aria-label="Pages"><a href="#login">Log in</a><a href="#login-error">Log in — wrong password</a><a href="#register">Create account</a><a href="#register-error">Create account — weak password</a><a href="#forgot">Forgot password</a><a href="#forgot-link">Forgot password — demo reset link</a><a href="#reset-valid">Reset password</a><a href="#reset-invalid">Reset password — invalid link</a><a href="#not-found">404</a><a href="#home">Member — timetable</a><a href="#home-search-empty">Member — search with no results</a><a href="#home-all">Member — all trainings incl. past</a><a href="#home-flash-error">Member — error message (access denied)</a><a href="#home-menu-open">Member — mobile menu</a><a href="#home-focus">Member — keyboard focus</a><a href="#home-bookings">Member — with bookings and payments</a><a href="#home-expired">Member — expired membership</a><a href="#admin">Admin — overview</a><a href="#admin-trainings">Admin — trainings</a><a href="#admin-trainings-edit">Admin — editing a row (filter + unsaved)</a><a href="#admin-members">Admin — members</a><a href="#admin-bookings">Admin — all bookings</a><a href="#admin-payments">Admin — payments</a><a href="#admin-menu-open">Admin — mobile menu</a><a href="#stats">Statistics</a><a href="#audit">Audit log</a><a href="#audit-empty">Audit log — no matches</a><a href="#tests">Tests</a></nav></div></div>
+<main>
+<h1>Redesign: before and after</h1>
+<p>Every page and key state at 1440, 768 and 390 px, plus the new dark theme. Screenshots are cut at 12,000 px; the old admin page was 105,770 px tall.
+Click a picture to open it full size. Notes: <a href="AUDIT.md">AUDIT.md</a>, <a href="DIRECTION.md">DIRECTION.md</a>, <a href="REPORT.md">REPORT.md</a>.</p>
+<section id="login"><header><h2>Log in</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button><button type="button" aria-pressed="false" data-show="768">768</button><button type="button" aria-pressed="false" data-show="768-dark">768 · dark</button><button type="button" aria-pressed="false" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before</figcaption><a href="before/login-1440.jpg" target="_blank"><img loading="lazy" src="before/login-1440.jpg" alt="Before: Log in, 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/login-1440.jpg" target="_blank"><img loading="lazy" src="after/login-1440.jpg" alt="After: Log in, 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/login-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/login-1440-dark.jpg" alt="After: Log in, 1440px, dark"></a></figure>
+    </div><div class="pane" data-variant="768" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/login-768.jpg" target="_blank"><img loading="lazy" src="before/login-768.jpg" alt="Before: Log in, 768px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/login-768.jpg" target="_blank"><img loading="lazy" src="after/login-768.jpg" alt="After: Log in, 768px"></a></figure>
+    </div><div class="pane" data-variant="768-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/login-768-dark.jpg" target="_blank"><img loading="lazy" src="after/login-768-dark.jpg" alt="After: Log in, 768px, dark"></a></figure>
+    </div><div class="pane" data-variant="390" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/login-390.jpg" target="_blank"><img loading="lazy" src="before/login-390.jpg" alt="Before: Log in, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/login-390.jpg" target="_blank"><img loading="lazy" src="after/login-390.jpg" alt="After: Log in, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/login-390-dark.jpg" target="_blank"><img loading="lazy" src="after/login-390-dark.jpg" alt="After: Log in, 390px, dark"></a></figure>
+    </div></section>
+<section id="login-error"><header><h2>Log in — wrong password</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button><button type="button" aria-pressed="false" data-show="768">768</button><button type="button" aria-pressed="false" data-show="768-dark">768 · dark</button><button type="button" aria-pressed="false" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before</figcaption><a href="before/login-error-1440.jpg" target="_blank"><img loading="lazy" src="before/login-error-1440.jpg" alt="Before: Log in — wrong password, 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/login-error-1440.jpg" target="_blank"><img loading="lazy" src="after/login-error-1440.jpg" alt="After: Log in — wrong password, 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/login-error-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/login-error-1440-dark.jpg" alt="After: Log in — wrong password, 1440px, dark"></a></figure>
+    </div><div class="pane" data-variant="768" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/login-error-768.jpg" target="_blank"><img loading="lazy" src="before/login-error-768.jpg" alt="Before: Log in — wrong password, 768px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/login-error-768.jpg" target="_blank"><img loading="lazy" src="after/login-error-768.jpg" alt="After: Log in — wrong password, 768px"></a></figure>
+    </div><div class="pane" data-variant="768-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/login-error-768-dark.jpg" target="_blank"><img loading="lazy" src="after/login-error-768-dark.jpg" alt="After: Log in — wrong password, 768px, dark"></a></figure>
+    </div><div class="pane" data-variant="390" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/login-error-390.jpg" target="_blank"><img loading="lazy" src="before/login-error-390.jpg" alt="Before: Log in — wrong password, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/login-error-390.jpg" target="_blank"><img loading="lazy" src="after/login-error-390.jpg" alt="After: Log in — wrong password, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/login-error-390-dark.jpg" target="_blank"><img loading="lazy" src="after/login-error-390-dark.jpg" alt="After: Log in — wrong password, 390px, dark"></a></figure>
+    </div></section>
+<section id="register"><header><h2>Create account</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button><button type="button" aria-pressed="false" data-show="768">768</button><button type="button" aria-pressed="false" data-show="768-dark">768 · dark</button><button type="button" aria-pressed="false" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before</figcaption><a href="before/register-1440.jpg" target="_blank"><img loading="lazy" src="before/register-1440.jpg" alt="Before: Create account, 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/register-1440.jpg" target="_blank"><img loading="lazy" src="after/register-1440.jpg" alt="After: Create account, 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/register-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/register-1440-dark.jpg" alt="After: Create account, 1440px, dark"></a></figure>
+    </div><div class="pane" data-variant="768" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/register-768.jpg" target="_blank"><img loading="lazy" src="before/register-768.jpg" alt="Before: Create account, 768px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/register-768.jpg" target="_blank"><img loading="lazy" src="after/register-768.jpg" alt="After: Create account, 768px"></a></figure>
+    </div><div class="pane" data-variant="768-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/register-768-dark.jpg" target="_blank"><img loading="lazy" src="after/register-768-dark.jpg" alt="After: Create account, 768px, dark"></a></figure>
+    </div><div class="pane" data-variant="390" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/register-390.jpg" target="_blank"><img loading="lazy" src="before/register-390.jpg" alt="Before: Create account, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/register-390.jpg" target="_blank"><img loading="lazy" src="after/register-390.jpg" alt="After: Create account, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/register-390-dark.jpg" target="_blank"><img loading="lazy" src="after/register-390-dark.jpg" alt="After: Create account, 390px, dark"></a></figure>
+    </div></section>
+<section id="register-error"><header><h2>Create account — weak password</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button><button type="button" aria-pressed="false" data-show="768">768</button><button type="button" aria-pressed="false" data-show="768-dark">768 · dark</button><button type="button" aria-pressed="false" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before</figcaption><a href="before/register-error-1440.jpg" target="_blank"><img loading="lazy" src="before/register-error-1440.jpg" alt="Before: Create account — weak password, 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/register-error-1440.jpg" target="_blank"><img loading="lazy" src="after/register-error-1440.jpg" alt="After: Create account — weak password, 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/register-error-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/register-error-1440-dark.jpg" alt="After: Create account — weak password, 1440px, dark"></a></figure>
+    </div><div class="pane" data-variant="768" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/register-error-768.jpg" target="_blank"><img loading="lazy" src="before/register-error-768.jpg" alt="Before: Create account — weak password, 768px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/register-error-768.jpg" target="_blank"><img loading="lazy" src="after/register-error-768.jpg" alt="After: Create account — weak password, 768px"></a></figure>
+    </div><div class="pane" data-variant="768-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/register-error-768-dark.jpg" target="_blank"><img loading="lazy" src="after/register-error-768-dark.jpg" alt="After: Create account — weak password, 768px, dark"></a></figure>
+    </div><div class="pane" data-variant="390" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/register-error-390.jpg" target="_blank"><img loading="lazy" src="before/register-error-390.jpg" alt="Before: Create account — weak password, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/register-error-390.jpg" target="_blank"><img loading="lazy" src="after/register-error-390.jpg" alt="After: Create account — weak password, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/register-error-390-dark.jpg" target="_blank"><img loading="lazy" src="after/register-error-390-dark.jpg" alt="After: Create account — weak password, 390px, dark"></a></figure>
+    </div></section>
+<section id="forgot"><header><h2>Forgot password</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button><button type="button" aria-pressed="false" data-show="768">768</button><button type="button" aria-pressed="false" data-show="768-dark">768 · dark</button><button type="button" aria-pressed="false" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before</figcaption><a href="before/forgot-1440.jpg" target="_blank"><img loading="lazy" src="before/forgot-1440.jpg" alt="Before: Forgot password, 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/forgot-1440.jpg" target="_blank"><img loading="lazy" src="after/forgot-1440.jpg" alt="After: Forgot password, 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/forgot-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/forgot-1440-dark.jpg" alt="After: Forgot password, 1440px, dark"></a></figure>
+    </div><div class="pane" data-variant="768" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/forgot-768.jpg" target="_blank"><img loading="lazy" src="before/forgot-768.jpg" alt="Before: Forgot password, 768px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/forgot-768.jpg" target="_blank"><img loading="lazy" src="after/forgot-768.jpg" alt="After: Forgot password, 768px"></a></figure>
+    </div><div class="pane" data-variant="768-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/forgot-768-dark.jpg" target="_blank"><img loading="lazy" src="after/forgot-768-dark.jpg" alt="After: Forgot password, 768px, dark"></a></figure>
+    </div><div class="pane" data-variant="390" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/forgot-390.jpg" target="_blank"><img loading="lazy" src="before/forgot-390.jpg" alt="Before: Forgot password, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/forgot-390.jpg" target="_blank"><img loading="lazy" src="after/forgot-390.jpg" alt="After: Forgot password, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/forgot-390-dark.jpg" target="_blank"><img loading="lazy" src="after/forgot-390-dark.jpg" alt="After: Forgot password, 390px, dark"></a></figure>
+    </div></section>
+<section id="forgot-link"><header><h2>Forgot password — demo reset link</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button><button type="button" aria-pressed="false" data-show="768">768</button><button type="button" aria-pressed="false" data-show="768-dark">768 · dark</button><button type="button" aria-pressed="false" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before</figcaption><a href="before/forgot-link-1440.jpg" target="_blank"><img loading="lazy" src="before/forgot-link-1440.jpg" alt="Before: Forgot password — demo reset link, 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/forgot-link-1440.jpg" target="_blank"><img loading="lazy" src="after/forgot-link-1440.jpg" alt="After: Forgot password — demo reset link, 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/forgot-link-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/forgot-link-1440-dark.jpg" alt="After: Forgot password — demo reset link, 1440px, dark"></a></figure>
+    </div><div class="pane" data-variant="768" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/forgot-link-768.jpg" target="_blank"><img loading="lazy" src="before/forgot-link-768.jpg" alt="Before: Forgot password — demo reset link, 768px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/forgot-link-768.jpg" target="_blank"><img loading="lazy" src="after/forgot-link-768.jpg" alt="After: Forgot password — demo reset link, 768px"></a></figure>
+    </div><div class="pane" data-variant="768-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/forgot-link-768-dark.jpg" target="_blank"><img loading="lazy" src="after/forgot-link-768-dark.jpg" alt="After: Forgot password — demo reset link, 768px, dark"></a></figure>
+    </div><div class="pane" data-variant="390" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/forgot-link-390.jpg" target="_blank"><img loading="lazy" src="before/forgot-link-390.jpg" alt="Before: Forgot password — demo reset link, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/forgot-link-390.jpg" target="_blank"><img loading="lazy" src="after/forgot-link-390.jpg" alt="After: Forgot password — demo reset link, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/forgot-link-390-dark.jpg" target="_blank"><img loading="lazy" src="after/forgot-link-390-dark.jpg" alt="After: Forgot password — demo reset link, 390px, dark"></a></figure>
+    </div></section>
+<section id="reset-valid"><header><h2>Reset password</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button><button type="button" aria-pressed="false" data-show="768">768</button><button type="button" aria-pressed="false" data-show="768-dark">768 · dark</button><button type="button" aria-pressed="false" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before</figcaption><a href="before/reset-valid-1440.jpg" target="_blank"><img loading="lazy" src="before/reset-valid-1440.jpg" alt="Before: Reset password, 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/reset-valid-1440.jpg" target="_blank"><img loading="lazy" src="after/reset-valid-1440.jpg" alt="After: Reset password, 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/reset-valid-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/reset-valid-1440-dark.jpg" alt="After: Reset password, 1440px, dark"></a></figure>
+    </div><div class="pane" data-variant="768" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/reset-valid-768.jpg" target="_blank"><img loading="lazy" src="before/reset-valid-768.jpg" alt="Before: Reset password, 768px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/reset-valid-768.jpg" target="_blank"><img loading="lazy" src="after/reset-valid-768.jpg" alt="After: Reset password, 768px"></a></figure>
+    </div><div class="pane" data-variant="768-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/reset-valid-768-dark.jpg" target="_blank"><img loading="lazy" src="after/reset-valid-768-dark.jpg" alt="After: Reset password, 768px, dark"></a></figure>
+    </div><div class="pane" data-variant="390" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/reset-valid-390.jpg" target="_blank"><img loading="lazy" src="before/reset-valid-390.jpg" alt="Before: Reset password, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/reset-valid-390.jpg" target="_blank"><img loading="lazy" src="after/reset-valid-390.jpg" alt="After: Reset password, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/reset-valid-390-dark.jpg" target="_blank"><img loading="lazy" src="after/reset-valid-390-dark.jpg" alt="After: Reset password, 390px, dark"></a></figure>
+    </div></section>
+<section id="reset-invalid"><header><h2>Reset password — invalid link</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button><button type="button" aria-pressed="false" data-show="768">768</button><button type="button" aria-pressed="false" data-show="768-dark">768 · dark</button><button type="button" aria-pressed="false" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before</figcaption><a href="before/reset-invalid-1440.jpg" target="_blank"><img loading="lazy" src="before/reset-invalid-1440.jpg" alt="Before: Reset password — invalid link, 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/reset-invalid-1440.jpg" target="_blank"><img loading="lazy" src="after/reset-invalid-1440.jpg" alt="After: Reset password — invalid link, 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/reset-invalid-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/reset-invalid-1440-dark.jpg" alt="After: Reset password — invalid link, 1440px, dark"></a></figure>
+    </div><div class="pane" data-variant="768" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/reset-invalid-768.jpg" target="_blank"><img loading="lazy" src="before/reset-invalid-768.jpg" alt="Before: Reset password — invalid link, 768px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/reset-invalid-768.jpg" target="_blank"><img loading="lazy" src="after/reset-invalid-768.jpg" alt="After: Reset password — invalid link, 768px"></a></figure>
+    </div><div class="pane" data-variant="768-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/reset-invalid-768-dark.jpg" target="_blank"><img loading="lazy" src="after/reset-invalid-768-dark.jpg" alt="After: Reset password — invalid link, 768px, dark"></a></figure>
+    </div><div class="pane" data-variant="390" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/reset-invalid-390.jpg" target="_blank"><img loading="lazy" src="before/reset-invalid-390.jpg" alt="Before: Reset password — invalid link, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/reset-invalid-390.jpg" target="_blank"><img loading="lazy" src="after/reset-invalid-390.jpg" alt="After: Reset password — invalid link, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/reset-invalid-390-dark.jpg" target="_blank"><img loading="lazy" src="after/reset-invalid-390-dark.jpg" alt="After: Reset password — invalid link, 390px, dark"></a></figure>
+    </div></section>
+<section id="not-found"><header><h2>404</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button><button type="button" aria-pressed="false" data-show="768">768</button><button type="button" aria-pressed="false" data-show="768-dark">768 · dark</button><button type="button" aria-pressed="false" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before</figcaption><a href="before/not-found-1440.jpg" target="_blank"><img loading="lazy" src="before/not-found-1440.jpg" alt="Before: 404, 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/not-found-1440.jpg" target="_blank"><img loading="lazy" src="after/not-found-1440.jpg" alt="After: 404, 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/not-found-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/not-found-1440-dark.jpg" alt="After: 404, 1440px, dark"></a></figure>
+    </div><div class="pane" data-variant="768" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/not-found-768.jpg" target="_blank"><img loading="lazy" src="before/not-found-768.jpg" alt="Before: 404, 768px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/not-found-768.jpg" target="_blank"><img loading="lazy" src="after/not-found-768.jpg" alt="After: 404, 768px"></a></figure>
+    </div><div class="pane" data-variant="768-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/not-found-768-dark.jpg" target="_blank"><img loading="lazy" src="after/not-found-768-dark.jpg" alt="After: 404, 768px, dark"></a></figure>
+    </div><div class="pane" data-variant="390" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/not-found-390.jpg" target="_blank"><img loading="lazy" src="before/not-found-390.jpg" alt="Before: 404, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/not-found-390.jpg" target="_blank"><img loading="lazy" src="after/not-found-390.jpg" alt="After: 404, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/not-found-390-dark.jpg" target="_blank"><img loading="lazy" src="after/not-found-390-dark.jpg" alt="After: 404, 390px, dark"></a></figure>
+    </div></section>
+<section id="home"><header><h2>Member — timetable</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button><button type="button" aria-pressed="false" data-show="768">768</button><button type="button" aria-pressed="false" data-show="768-dark">768 · dark</button><button type="button" aria-pressed="false" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before</figcaption><a href="before/home-1440.jpg" target="_blank"><img loading="lazy" src="before/home-1440.jpg" alt="Before: Member — timetable, 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-1440.jpg" target="_blank"><img loading="lazy" src="after/home-1440.jpg" alt="After: Member — timetable, 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/home-1440-dark.jpg" alt="After: Member — timetable, 1440px, dark"></a></figure>
+    </div><div class="pane" data-variant="768" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/home-768.jpg" target="_blank"><img loading="lazy" src="before/home-768.jpg" alt="Before: Member — timetable, 768px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-768.jpg" target="_blank"><img loading="lazy" src="after/home-768.jpg" alt="After: Member — timetable, 768px"></a></figure>
+    </div><div class="pane" data-variant="768-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-768-dark.jpg" target="_blank"><img loading="lazy" src="after/home-768-dark.jpg" alt="After: Member — timetable, 768px, dark"></a></figure>
+    </div><div class="pane" data-variant="390" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/home-390.jpg" target="_blank"><img loading="lazy" src="before/home-390.jpg" alt="Before: Member — timetable, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-390.jpg" target="_blank"><img loading="lazy" src="after/home-390.jpg" alt="After: Member — timetable, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-390-dark.jpg" target="_blank"><img loading="lazy" src="after/home-390-dark.jpg" alt="After: Member — timetable, 390px, dark"></a></figure>
+    </div></section>
+<section id="home-search-empty"><header><h2>Member — search with no results</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button><button type="button" aria-pressed="false" data-show="768">768</button><button type="button" aria-pressed="false" data-show="768-dark">768 · dark</button><button type="button" aria-pressed="false" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before</figcaption><a href="before/home-search-empty-1440.jpg" target="_blank"><img loading="lazy" src="before/home-search-empty-1440.jpg" alt="Before: Member — search with no results, 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-search-empty-1440.jpg" target="_blank"><img loading="lazy" src="after/home-search-empty-1440.jpg" alt="After: Member — search with no results, 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-search-empty-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/home-search-empty-1440-dark.jpg" alt="After: Member — search with no results, 1440px, dark"></a></figure>
+    </div><div class="pane" data-variant="768" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/home-search-empty-768.jpg" target="_blank"><img loading="lazy" src="before/home-search-empty-768.jpg" alt="Before: Member — search with no results, 768px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-search-empty-768.jpg" target="_blank"><img loading="lazy" src="after/home-search-empty-768.jpg" alt="After: Member — search with no results, 768px"></a></figure>
+    </div><div class="pane" data-variant="768-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-search-empty-768-dark.jpg" target="_blank"><img loading="lazy" src="after/home-search-empty-768-dark.jpg" alt="After: Member — search with no results, 768px, dark"></a></figure>
+    </div><div class="pane" data-variant="390" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/home-search-empty-390.jpg" target="_blank"><img loading="lazy" src="before/home-search-empty-390.jpg" alt="Before: Member — search with no results, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-search-empty-390.jpg" target="_blank"><img loading="lazy" src="after/home-search-empty-390.jpg" alt="After: Member — search with no results, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-search-empty-390-dark.jpg" target="_blank"><img loading="lazy" src="after/home-search-empty-390-dark.jpg" alt="After: Member — search with no results, 390px, dark"></a></figure>
+    </div></section>
+<section id="home-all"><header><h2>Member — all trainings incl. past</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button><button type="button" aria-pressed="false" data-show="768">768</button><button type="button" aria-pressed="false" data-show="768-dark">768 · dark</button><button type="button" aria-pressed="false" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before</figcaption><a href="before/home-all-1440.jpg" target="_blank"><img loading="lazy" src="before/home-all-1440.jpg" alt="Before: Member — all trainings incl. past, 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-all-1440.jpg" target="_blank"><img loading="lazy" src="after/home-all-1440.jpg" alt="After: Member — all trainings incl. past, 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-all-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/home-all-1440-dark.jpg" alt="After: Member — all trainings incl. past, 1440px, dark"></a></figure>
+    </div><div class="pane" data-variant="768" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/home-all-768.jpg" target="_blank"><img loading="lazy" src="before/home-all-768.jpg" alt="Before: Member — all trainings incl. past, 768px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-all-768.jpg" target="_blank"><img loading="lazy" src="after/home-all-768.jpg" alt="After: Member — all trainings incl. past, 768px"></a></figure>
+    </div><div class="pane" data-variant="768-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-all-768-dark.jpg" target="_blank"><img loading="lazy" src="after/home-all-768-dark.jpg" alt="After: Member — all trainings incl. past, 768px, dark"></a></figure>
+    </div><div class="pane" data-variant="390" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/home-all-390.jpg" target="_blank"><img loading="lazy" src="before/home-all-390.jpg" alt="Before: Member — all trainings incl. past, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-all-390.jpg" target="_blank"><img loading="lazy" src="after/home-all-390.jpg" alt="After: Member — all trainings incl. past, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-all-390-dark.jpg" target="_blank"><img loading="lazy" src="after/home-all-390-dark.jpg" alt="After: Member — all trainings incl. past, 390px, dark"></a></figure>
+    </div></section>
+<section id="home-flash-error"><header><h2>Member — error message (access denied)</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button><button type="button" aria-pressed="false" data-show="768">768</button><button type="button" aria-pressed="false" data-show="768-dark">768 · dark</button><button type="button" aria-pressed="false" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before</figcaption><a href="before/home-flash-error-1440.jpg" target="_blank"><img loading="lazy" src="before/home-flash-error-1440.jpg" alt="Before: Member — error message (access denied), 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-flash-error-1440.jpg" target="_blank"><img loading="lazy" src="after/home-flash-error-1440.jpg" alt="After: Member — error message (access denied), 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-flash-error-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/home-flash-error-1440-dark.jpg" alt="After: Member — error message (access denied), 1440px, dark"></a></figure>
+    </div><div class="pane" data-variant="768" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/home-flash-error-768.jpg" target="_blank"><img loading="lazy" src="before/home-flash-error-768.jpg" alt="Before: Member — error message (access denied), 768px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-flash-error-768.jpg" target="_blank"><img loading="lazy" src="after/home-flash-error-768.jpg" alt="After: Member — error message (access denied), 768px"></a></figure>
+    </div><div class="pane" data-variant="768-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-flash-error-768-dark.jpg" target="_blank"><img loading="lazy" src="after/home-flash-error-768-dark.jpg" alt="After: Member — error message (access denied), 768px, dark"></a></figure>
+    </div><div class="pane" data-variant="390" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/home-flash-error-390.jpg" target="_blank"><img loading="lazy" src="before/home-flash-error-390.jpg" alt="Before: Member — error message (access denied), 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-flash-error-390.jpg" target="_blank"><img loading="lazy" src="after/home-flash-error-390.jpg" alt="After: Member — error message (access denied), 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-flash-error-390-dark.jpg" target="_blank"><img loading="lazy" src="after/home-flash-error-390-dark.jpg" alt="After: Member — error message (access denied), 390px, dark"></a></figure>
+    </div></section>
+<section id="home-menu-open"><header><h2>Member — mobile menu</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="390">
+      <figure><figcaption>Before</figcaption><a href="before/home-menu-open-390.jpg" target="_blank"><img loading="lazy" src="before/home-menu-open-390.jpg" alt="Before: Member — mobile menu, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-menu-open-390.jpg" target="_blank"><img loading="lazy" src="after/home-menu-open-390.jpg" alt="After: Member — mobile menu, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-menu-open-390-dark.jpg" target="_blank"><img loading="lazy" src="after/home-menu-open-390-dark.jpg" alt="After: Member — mobile menu, 390px, dark"></a></figure>
+    </div></section>
+<section id="home-focus"><header><h2>Member — keyboard focus</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before</figcaption><a href="before/home-focus-1440.jpg" target="_blank"><img loading="lazy" src="before/home-focus-1440.jpg" alt="Before: Member — keyboard focus, 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-focus-1440.jpg" target="_blank"><img loading="lazy" src="after/home-focus-1440.jpg" alt="After: Member — keyboard focus, 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-focus-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/home-focus-1440-dark.jpg" alt="After: Member — keyboard focus, 1440px, dark"></a></figure>
+    </div></section>
+<section id="home-bookings"><header><h2>Member — with bookings and payments</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button><button type="button" aria-pressed="false" data-show="768">768</button><button type="button" aria-pressed="false" data-show="768-dark">768 · dark</button><button type="button" aria-pressed="false" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before <span>before: this state was part of “Member — timetable”</span></figcaption><a href="before/home-1440.jpg" target="_blank"><img loading="lazy" src="before/home-1440.jpg" alt="Before: Member — with bookings and payments, 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-bookings-1440.jpg" target="_blank"><img loading="lazy" src="after/home-bookings-1440.jpg" alt="After: Member — with bookings and payments, 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Member — timetable”</span></figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-bookings-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/home-bookings-1440-dark.jpg" alt="After: Member — with bookings and payments, 1440px, dark"></a></figure>
+    </div><div class="pane" data-variant="768" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Member — timetable”</span></figcaption><a href="before/home-768.jpg" target="_blank"><img loading="lazy" src="before/home-768.jpg" alt="Before: Member — with bookings and payments, 768px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-bookings-768.jpg" target="_blank"><img loading="lazy" src="after/home-bookings-768.jpg" alt="After: Member — with bookings and payments, 768px"></a></figure>
+    </div><div class="pane" data-variant="768-dark" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Member — timetable”</span></figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-bookings-768-dark.jpg" target="_blank"><img loading="lazy" src="after/home-bookings-768-dark.jpg" alt="After: Member — with bookings and payments, 768px, dark"></a></figure>
+    </div><div class="pane" data-variant="390" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Member — timetable”</span></figcaption><a href="before/home-390.jpg" target="_blank"><img loading="lazy" src="before/home-390.jpg" alt="Before: Member — with bookings and payments, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-bookings-390.jpg" target="_blank"><img loading="lazy" src="after/home-bookings-390.jpg" alt="After: Member — with bookings and payments, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Member — timetable”</span></figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-bookings-390-dark.jpg" target="_blank"><img loading="lazy" src="after/home-bookings-390-dark.jpg" alt="After: Member — with bookings and payments, 390px, dark"></a></figure>
+    </div></section>
+<section id="home-expired"><header><h2>Member — expired membership</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button><button type="button" aria-pressed="false" data-show="768">768</button><button type="button" aria-pressed="false" data-show="768-dark">768 · dark</button><button type="button" aria-pressed="false" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before <span>before: this state was part of “Member — timetable”</span></figcaption><a href="before/home-1440.jpg" target="_blank"><img loading="lazy" src="before/home-1440.jpg" alt="Before: Member — expired membership, 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-expired-1440.jpg" target="_blank"><img loading="lazy" src="after/home-expired-1440.jpg" alt="After: Member — expired membership, 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Member — timetable”</span></figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-expired-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/home-expired-1440-dark.jpg" alt="After: Member — expired membership, 1440px, dark"></a></figure>
+    </div><div class="pane" data-variant="768" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Member — timetable”</span></figcaption><a href="before/home-768.jpg" target="_blank"><img loading="lazy" src="before/home-768.jpg" alt="Before: Member — expired membership, 768px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-expired-768.jpg" target="_blank"><img loading="lazy" src="after/home-expired-768.jpg" alt="After: Member — expired membership, 768px"></a></figure>
+    </div><div class="pane" data-variant="768-dark" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Member — timetable”</span></figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-expired-768-dark.jpg" target="_blank"><img loading="lazy" src="after/home-expired-768-dark.jpg" alt="After: Member — expired membership, 768px, dark"></a></figure>
+    </div><div class="pane" data-variant="390" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Member — timetable”</span></figcaption><a href="before/home-390.jpg" target="_blank"><img loading="lazy" src="before/home-390.jpg" alt="Before: Member — expired membership, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-expired-390.jpg" target="_blank"><img loading="lazy" src="after/home-expired-390.jpg" alt="After: Member — expired membership, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Member — timetable”</span></figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/home-expired-390-dark.jpg" target="_blank"><img loading="lazy" src="after/home-expired-390-dark.jpg" alt="After: Member — expired membership, 390px, dark"></a></figure>
+    </div></section>
+<section id="admin"><header><h2>Admin — overview</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button><button type="button" aria-pressed="false" data-show="768">768</button><button type="button" aria-pressed="false" data-show="768-dark">768 · dark</button><button type="button" aria-pressed="false" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before</figcaption><a href="before/admin-1440.jpg" target="_blank"><img loading="lazy" src="before/admin-1440.jpg" alt="Before: Admin — overview, 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-1440.jpg" target="_blank"><img loading="lazy" src="after/admin-1440.jpg" alt="After: Admin — overview, 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/admin-1440-dark.jpg" alt="After: Admin — overview, 1440px, dark"></a></figure>
+    </div><div class="pane" data-variant="768" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/admin-768.jpg" target="_blank"><img loading="lazy" src="before/admin-768.jpg" alt="Before: Admin — overview, 768px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-768.jpg" target="_blank"><img loading="lazy" src="after/admin-768.jpg" alt="After: Admin — overview, 768px"></a></figure>
+    </div><div class="pane" data-variant="768-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-768-dark.jpg" target="_blank"><img loading="lazy" src="after/admin-768-dark.jpg" alt="After: Admin — overview, 768px, dark"></a></figure>
+    </div><div class="pane" data-variant="390" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/admin-390.jpg" target="_blank"><img loading="lazy" src="before/admin-390.jpg" alt="Before: Admin — overview, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-390.jpg" target="_blank"><img loading="lazy" src="after/admin-390.jpg" alt="After: Admin — overview, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-390-dark.jpg" target="_blank"><img loading="lazy" src="after/admin-390-dark.jpg" alt="After: Admin — overview, 390px, dark"></a></figure>
+    </div></section>
+<section id="admin-trainings"><header><h2>Admin — trainings</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button><button type="button" aria-pressed="false" data-show="768">768</button><button type="button" aria-pressed="false" data-show="768-dark">768 · dark</button><button type="button" aria-pressed="false" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><a href="before/admin-1440.jpg" target="_blank"><img loading="lazy" src="before/admin-1440.jpg" alt="Before: Admin — trainings, 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-trainings-1440.jpg" target="_blank"><img loading="lazy" src="after/admin-trainings-1440.jpg" alt="After: Admin — trainings, 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-trainings-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/admin-trainings-1440-dark.jpg" alt="After: Admin — trainings, 1440px, dark"></a></figure>
+    </div><div class="pane" data-variant="768" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><a href="before/admin-768.jpg" target="_blank"><img loading="lazy" src="before/admin-768.jpg" alt="Before: Admin — trainings, 768px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-trainings-768.jpg" target="_blank"><img loading="lazy" src="after/admin-trainings-768.jpg" alt="After: Admin — trainings, 768px"></a></figure>
+    </div><div class="pane" data-variant="768-dark" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-trainings-768-dark.jpg" target="_blank"><img loading="lazy" src="after/admin-trainings-768-dark.jpg" alt="After: Admin — trainings, 768px, dark"></a></figure>
+    </div><div class="pane" data-variant="390" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><a href="before/admin-390.jpg" target="_blank"><img loading="lazy" src="before/admin-390.jpg" alt="Before: Admin — trainings, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-trainings-390.jpg" target="_blank"><img loading="lazy" src="after/admin-trainings-390.jpg" alt="After: Admin — trainings, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-trainings-390-dark.jpg" target="_blank"><img loading="lazy" src="after/admin-trainings-390-dark.jpg" alt="After: Admin — trainings, 390px, dark"></a></figure>
+    </div></section>
+<section id="admin-trainings-edit"><header><h2>Admin — editing a row (filter + unsaved)</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><a href="before/admin-1440.jpg" target="_blank"><img loading="lazy" src="before/admin-1440.jpg" alt="Before: Admin — editing a row (filter + unsaved), 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-trainings-edit-1440.jpg" target="_blank"><img loading="lazy" src="after/admin-trainings-edit-1440.jpg" alt="After: Admin — editing a row (filter + unsaved), 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-trainings-edit-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/admin-trainings-edit-1440-dark.jpg" alt="After: Admin — editing a row (filter + unsaved), 1440px, dark"></a></figure>
+    </div></section>
+<section id="admin-members"><header><h2>Admin — members</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button><button type="button" aria-pressed="false" data-show="768">768</button><button type="button" aria-pressed="false" data-show="768-dark">768 · dark</button><button type="button" aria-pressed="false" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><a href="before/admin-1440.jpg" target="_blank"><img loading="lazy" src="before/admin-1440.jpg" alt="Before: Admin — members, 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-members-1440.jpg" target="_blank"><img loading="lazy" src="after/admin-members-1440.jpg" alt="After: Admin — members, 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-members-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/admin-members-1440-dark.jpg" alt="After: Admin — members, 1440px, dark"></a></figure>
+    </div><div class="pane" data-variant="768" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><a href="before/admin-768.jpg" target="_blank"><img loading="lazy" src="before/admin-768.jpg" alt="Before: Admin — members, 768px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-members-768.jpg" target="_blank"><img loading="lazy" src="after/admin-members-768.jpg" alt="After: Admin — members, 768px"></a></figure>
+    </div><div class="pane" data-variant="768-dark" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-members-768-dark.jpg" target="_blank"><img loading="lazy" src="after/admin-members-768-dark.jpg" alt="After: Admin — members, 768px, dark"></a></figure>
+    </div><div class="pane" data-variant="390" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><a href="before/admin-390.jpg" target="_blank"><img loading="lazy" src="before/admin-390.jpg" alt="Before: Admin — members, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-members-390.jpg" target="_blank"><img loading="lazy" src="after/admin-members-390.jpg" alt="After: Admin — members, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-members-390-dark.jpg" target="_blank"><img loading="lazy" src="after/admin-members-390-dark.jpg" alt="After: Admin — members, 390px, dark"></a></figure>
+    </div></section>
+<section id="admin-bookings"><header><h2>Admin — all bookings</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button><button type="button" aria-pressed="false" data-show="768">768</button><button type="button" aria-pressed="false" data-show="768-dark">768 · dark</button><button type="button" aria-pressed="false" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><a href="before/admin-1440.jpg" target="_blank"><img loading="lazy" src="before/admin-1440.jpg" alt="Before: Admin — all bookings, 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-bookings-1440.jpg" target="_blank"><img loading="lazy" src="after/admin-bookings-1440.jpg" alt="After: Admin — all bookings, 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-bookings-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/admin-bookings-1440-dark.jpg" alt="After: Admin — all bookings, 1440px, dark"></a></figure>
+    </div><div class="pane" data-variant="768" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><a href="before/admin-768.jpg" target="_blank"><img loading="lazy" src="before/admin-768.jpg" alt="Before: Admin — all bookings, 768px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-bookings-768.jpg" target="_blank"><img loading="lazy" src="after/admin-bookings-768.jpg" alt="After: Admin — all bookings, 768px"></a></figure>
+    </div><div class="pane" data-variant="768-dark" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-bookings-768-dark.jpg" target="_blank"><img loading="lazy" src="after/admin-bookings-768-dark.jpg" alt="After: Admin — all bookings, 768px, dark"></a></figure>
+    </div><div class="pane" data-variant="390" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><a href="before/admin-390.jpg" target="_blank"><img loading="lazy" src="before/admin-390.jpg" alt="Before: Admin — all bookings, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-bookings-390.jpg" target="_blank"><img loading="lazy" src="after/admin-bookings-390.jpg" alt="After: Admin — all bookings, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-bookings-390-dark.jpg" target="_blank"><img loading="lazy" src="after/admin-bookings-390-dark.jpg" alt="After: Admin — all bookings, 390px, dark"></a></figure>
+    </div></section>
+<section id="admin-payments"><header><h2>Admin — payments</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button><button type="button" aria-pressed="false" data-show="768">768</button><button type="button" aria-pressed="false" data-show="768-dark">768 · dark</button><button type="button" aria-pressed="false" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><a href="before/admin-1440.jpg" target="_blank"><img loading="lazy" src="before/admin-1440.jpg" alt="Before: Admin — payments, 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-payments-1440.jpg" target="_blank"><img loading="lazy" src="after/admin-payments-1440.jpg" alt="After: Admin — payments, 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-payments-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/admin-payments-1440-dark.jpg" alt="After: Admin — payments, 1440px, dark"></a></figure>
+    </div><div class="pane" data-variant="768" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><a href="before/admin-768.jpg" target="_blank"><img loading="lazy" src="before/admin-768.jpg" alt="Before: Admin — payments, 768px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-payments-768.jpg" target="_blank"><img loading="lazy" src="after/admin-payments-768.jpg" alt="After: Admin — payments, 768px"></a></figure>
+    </div><div class="pane" data-variant="768-dark" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-payments-768-dark.jpg" target="_blank"><img loading="lazy" src="after/admin-payments-768-dark.jpg" alt="After: Admin — payments, 768px, dark"></a></figure>
+    </div><div class="pane" data-variant="390" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><a href="before/admin-390.jpg" target="_blank"><img loading="lazy" src="before/admin-390.jpg" alt="Before: Admin — payments, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-payments-390.jpg" target="_blank"><img loading="lazy" src="after/admin-payments-390.jpg" alt="After: Admin — payments, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Admin — overview”</span></figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-payments-390-dark.jpg" target="_blank"><img loading="lazy" src="after/admin-payments-390-dark.jpg" alt="After: Admin — payments, 390px, dark"></a></figure>
+    </div></section>
+<section id="admin-menu-open"><header><h2>Admin — mobile menu</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="390">
+      <figure><figcaption>Before <span>before: this state was part of “Member — mobile menu”</span></figcaption><a href="before/home-menu-open-390.jpg" target="_blank"><img loading="lazy" src="before/home-menu-open-390.jpg" alt="Before: Admin — mobile menu, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-menu-open-390.jpg" target="_blank"><img loading="lazy" src="after/admin-menu-open-390.jpg" alt="After: Admin — mobile menu, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before <span>before: this state was part of “Member — mobile menu”</span></figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/admin-menu-open-390-dark.jpg" target="_blank"><img loading="lazy" src="after/admin-menu-open-390-dark.jpg" alt="After: Admin — mobile menu, 390px, dark"></a></figure>
+    </div></section>
+<section id="stats"><header><h2>Statistics</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button><button type="button" aria-pressed="false" data-show="768">768</button><button type="button" aria-pressed="false" data-show="768-dark">768 · dark</button><button type="button" aria-pressed="false" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before</figcaption><a href="before/stats-1440.jpg" target="_blank"><img loading="lazy" src="before/stats-1440.jpg" alt="Before: Statistics, 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/stats-1440.jpg" target="_blank"><img loading="lazy" src="after/stats-1440.jpg" alt="After: Statistics, 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/stats-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/stats-1440-dark.jpg" alt="After: Statistics, 1440px, dark"></a></figure>
+    </div><div class="pane" data-variant="768" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/stats-768.jpg" target="_blank"><img loading="lazy" src="before/stats-768.jpg" alt="Before: Statistics, 768px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/stats-768.jpg" target="_blank"><img loading="lazy" src="after/stats-768.jpg" alt="After: Statistics, 768px"></a></figure>
+    </div><div class="pane" data-variant="768-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/stats-768-dark.jpg" target="_blank"><img loading="lazy" src="after/stats-768-dark.jpg" alt="After: Statistics, 768px, dark"></a></figure>
+    </div><div class="pane" data-variant="390" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/stats-390.jpg" target="_blank"><img loading="lazy" src="before/stats-390.jpg" alt="Before: Statistics, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/stats-390.jpg" target="_blank"><img loading="lazy" src="after/stats-390.jpg" alt="After: Statistics, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/stats-390-dark.jpg" target="_blank"><img loading="lazy" src="after/stats-390-dark.jpg" alt="After: Statistics, 390px, dark"></a></figure>
+    </div></section>
+<section id="audit"><header><h2>Audit log</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button><button type="button" aria-pressed="false" data-show="768">768</button><button type="button" aria-pressed="false" data-show="768-dark">768 · dark</button><button type="button" aria-pressed="false" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before</figcaption><a href="before/audit-1440.jpg" target="_blank"><img loading="lazy" src="before/audit-1440.jpg" alt="Before: Audit log, 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/audit-1440.jpg" target="_blank"><img loading="lazy" src="after/audit-1440.jpg" alt="After: Audit log, 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/audit-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/audit-1440-dark.jpg" alt="After: Audit log, 1440px, dark"></a></figure>
+    </div><div class="pane" data-variant="768" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/audit-768.jpg" target="_blank"><img loading="lazy" src="before/audit-768.jpg" alt="Before: Audit log, 768px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/audit-768.jpg" target="_blank"><img loading="lazy" src="after/audit-768.jpg" alt="After: Audit log, 768px"></a></figure>
+    </div><div class="pane" data-variant="768-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/audit-768-dark.jpg" target="_blank"><img loading="lazy" src="after/audit-768-dark.jpg" alt="After: Audit log, 768px, dark"></a></figure>
+    </div><div class="pane" data-variant="390" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/audit-390.jpg" target="_blank"><img loading="lazy" src="before/audit-390.jpg" alt="Before: Audit log, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/audit-390.jpg" target="_blank"><img loading="lazy" src="after/audit-390.jpg" alt="After: Audit log, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/audit-390-dark.jpg" target="_blank"><img loading="lazy" src="after/audit-390-dark.jpg" alt="After: Audit log, 390px, dark"></a></figure>
+    </div></section>
+<section id="audit-empty"><header><h2>Audit log — no matches</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button><button type="button" aria-pressed="false" data-show="768">768</button><button type="button" aria-pressed="false" data-show="768-dark">768 · dark</button><button type="button" aria-pressed="false" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before</figcaption><a href="before/audit-empty-1440.jpg" target="_blank"><img loading="lazy" src="before/audit-empty-1440.jpg" alt="Before: Audit log — no matches, 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/audit-empty-1440.jpg" target="_blank"><img loading="lazy" src="after/audit-empty-1440.jpg" alt="After: Audit log — no matches, 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/audit-empty-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/audit-empty-1440-dark.jpg" alt="After: Audit log — no matches, 1440px, dark"></a></figure>
+    </div><div class="pane" data-variant="768" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/audit-empty-768.jpg" target="_blank"><img loading="lazy" src="before/audit-empty-768.jpg" alt="Before: Audit log — no matches, 768px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/audit-empty-768.jpg" target="_blank"><img loading="lazy" src="after/audit-empty-768.jpg" alt="After: Audit log — no matches, 768px"></a></figure>
+    </div><div class="pane" data-variant="768-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/audit-empty-768-dark.jpg" target="_blank"><img loading="lazy" src="after/audit-empty-768-dark.jpg" alt="After: Audit log — no matches, 768px, dark"></a></figure>
+    </div><div class="pane" data-variant="390" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/audit-empty-390.jpg" target="_blank"><img loading="lazy" src="before/audit-empty-390.jpg" alt="Before: Audit log — no matches, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/audit-empty-390.jpg" target="_blank"><img loading="lazy" src="after/audit-empty-390.jpg" alt="After: Audit log — no matches, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/audit-empty-390-dark.jpg" target="_blank"><img loading="lazy" src="after/audit-empty-390-dark.jpg" alt="After: Audit log — no matches, 390px, dark"></a></figure>
+    </div></section>
+<section id="tests"><header><h2>Tests</h2><div class="seg" role="group" aria-label="Width"><button type="button" aria-pressed="true" data-show="1440">1440</button><button type="button" aria-pressed="false" data-show="1440-dark">1440 · dark</button><button type="button" aria-pressed="false" data-show="768">768</button><button type="button" aria-pressed="false" data-show="768-dark">768 · dark</button><button type="button" aria-pressed="false" data-show="390">390</button><button type="button" aria-pressed="false" data-show="390-dark">390 · dark</button></div></header><div class="pane" data-variant="1440">
+      <figure><figcaption>Before</figcaption><a href="before/tests-1440.jpg" target="_blank"><img loading="lazy" src="before/tests-1440.jpg" alt="Before: Tests, 1440px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/tests-1440.jpg" target="_blank"><img loading="lazy" src="after/tests-1440.jpg" alt="After: Tests, 1440px"></a></figure>
+    </div><div class="pane" data-variant="1440-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/tests-1440-dark.jpg" target="_blank"><img loading="lazy" src="after/tests-1440-dark.jpg" alt="After: Tests, 1440px, dark"></a></figure>
+    </div><div class="pane" data-variant="768" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/tests-768.jpg" target="_blank"><img loading="lazy" src="before/tests-768.jpg" alt="Before: Tests, 768px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/tests-768.jpg" target="_blank"><img loading="lazy" src="after/tests-768.jpg" alt="After: Tests, 768px"></a></figure>
+    </div><div class="pane" data-variant="768-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/tests-768-dark.jpg" target="_blank"><img loading="lazy" src="after/tests-768-dark.jpg" alt="After: Tests, 768px, dark"></a></figure>
+    </div><div class="pane" data-variant="390" hidden>
+      <figure><figcaption>Before</figcaption><a href="before/tests-390.jpg" target="_blank"><img loading="lazy" src="before/tests-390.jpg" alt="Before: Tests, 390px"></a></figure>
+      <figure><figcaption>After</figcaption><a href="after/tests-390.jpg" target="_blank"><img loading="lazy" src="after/tests-390.jpg" alt="After: Tests, 390px"></a></figure>
+    </div><div class="pane" data-variant="390-dark" hidden>
+      <figure><figcaption>Before</figcaption><div class="none">No dark theme before</div></figure>
+      <figure><figcaption>After</figcaption><a href="after/tests-390-dark.jpg" target="_blank"><img loading="lazy" src="after/tests-390-dark.jpg" alt="After: Tests, 390px, dark"></a></figure>
+    </div></section>
+
+</main>
+<script>
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("[data-show]"); if (!b) return;
+  var s = b.closest("section");
+  s.querySelectorAll("[data-show]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+  s.querySelectorAll(".pane").forEach(function (p) { p.hidden = p.dataset.variant !== b.dataset.show; });
+});
+</script>
+</body></html>

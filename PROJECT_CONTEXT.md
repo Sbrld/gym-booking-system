@@ -21,7 +21,9 @@ gym/
   seed.py, seed_data.py, management/commands/seed_demo.py
   tests/           test_http_flows.py (36 tests), test_services.py (34 tests), test_stage1_models.py (9 tests),
                    test_security.py (9 security, boundary & multithreaded concurrency tests)
-templates/         base.html, index.html, admin_dashboard.html, stats.html, audit_log.html, tests.html, ...
+templates/         base.html, index.html, admin_dashboard.html, stats.html, audit_log.html, tests.html, 404/500, _partials
+gym/static/gym/    app.css (design tokens + all styles, light/dark), app.js (progressive enhancement), fonts/, icons
+scripts/, design-review/   dev-only UI tooling (Playwright screenshots, axe, smoke test) and the redesign notes
 docs/              RTM.md (Requirements Traceability Matrix), QA_REPORT.md (QA & Test Coverage Report)
 .github/workflows/ tests.yml (Python 3.13 CI: collectstatic, check, makemigrations --check, coverage, /tests)
 legacy_flask/      the original app.py and test_app.py (reference only)
